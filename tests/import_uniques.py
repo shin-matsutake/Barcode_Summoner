@@ -61,6 +61,8 @@ SKILLS = {
  '終末黙示': ('相手に風属性威力130の追加物理攻撃と火属性威力130の追加物理攻撃\n次のターン行動ができない\n次のターン受けるダメージが倍になる',
    [ex('wind', 'phys', 130), ex('fire', 'phys', 130), {'op': 'selfStun'}, {'op': 'nextDouble'}]),
 }
+# 画像を共通にする個体（同じ名前の固有モンスターは、いちばん小さい番号の画像を使う）。番号を変えるときは、IMAGE_ID に書く（例：{915: 901}）
+IMAGE_ID = {}
 NAME_FIX = {'リングカーカーバンクル': 'リングカーバンクル'}   # 名前の誤字
 
 def main():
@@ -89,6 +91,10 @@ def main():
             'desc': v[14] or '', 'image': f'images/monsters/M{int(v[0])}_F.png', 'note': note,
         })
     if unknown: raise SystemExit(f'効果のコードが未登録の固有技：{sorted(unknown)}')
+    first = {}
+    for m in sorted(mons, key=lambda x: x['id']): first.setdefault(m['name'], m['id'])
+    for m in mons:
+        m['imageId'] = IMAGE_ID.get(m['id'], first[m['name']]); m['image'] = f"images/monsters/M{m['imageId']}_F.png"
     ids = [m['id'] for m in mons]
     if len(ids) != len(set(ids)): raise SystemExit(f'番号が重複：{sorted({i for i in ids if ids.count(i) > 1})}')
     json.dump({'version': 1, 'monsters': sorted(mons, key=lambda m: m['id'])}, open(f'{out}/uniques.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

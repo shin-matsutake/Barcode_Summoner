@@ -384,15 +384,16 @@ t('台本：data/story.json の形式（幕ごとに、セリフがあり、話�
   for (const [who, c] of Object.entries(st.cast)) assert(c.side === null || c.side === 'L' || c.side === 'R', `${who} の位置`);
 });
 
-t('タワー：data/tower.json の形式（5ステージ×3チーム、持ち込み体数、JANの妥当性）', () => {
-  const tw = JSON.parse(fs.readFileSync('data/tower.json')).stages;
-  const rules = [[1, 1], [2, 2], [3, 2], [3, 3], [5, 3]];
-  assert.equal(tw.length, 5);
+t('タワー：data/tower.json の形式（階層ごとのルール、持ち込み体数、番号の妥当性。固有は M101 の形）', () => {
+  const tw = JSON.parse(fs.readFileSync('data/tower.json')).stages, uq = JSON.parse(fs.readFileSync('data/uniques.json')).monsters.map(m => 'M' + m.id);
+  const rules = [[1, 1], [2, 2], [3, 2], [3, 3], [5, 3]];   // 階層1〜5のルール（6以降は、管理表で決める）
+  assert(tw.length >= 5);
   tw.forEach((s, i) => {
-    assert.equal(s.stage, i + 1); assert.deepEqual([s.rule.bring, s.rule.fight], rules[i]); assert.equal(s.teams.length, 3);
+    assert.equal(s.stage, i + 1); assert(s.teams.length >= 1);
+    if (i < 5) assert.deepEqual([s.rule.bring, s.rule.fight], rules[i]);
     for (const team of s.teams) {
       assert.equal(team.length, s.rule.bring); assert.equal(new Set(team).size, team.length);
-      for (const j of team) { assert(isValidCheckDigit(j)); analyze(j, data); }
+      for (const j of team) { if (/^M\d+$/.test(j)) assert(uq.includes(j), `${j} が uniques.json にない`); else { assert(isValidCheckDigit(j)); analyze(j, data); } }
     }
   });
 });

@@ -8,6 +8,7 @@
 //   乱数は固定してあるので、同じデータなら、同じ結果になる
 import fs from 'node:fs';
 import { analyze } from '../js/core/jan.js';
+import { analyzeAny } from '../js/unique.js';
 import { Rng } from '../js/core/rng.js';
 import { simulate } from '../js/core/battle.js';
 import { startSeries, resolveSeriesTurn } from '../js/core/series.js';
@@ -15,7 +16,7 @@ import { chooseSlot } from '../js/ui/ai.js';
 
 const [, , towerPath = 'data/tower.json', outPath = '/tmp/tower_rating.json', nArg = '60'] = process.argv;
 const SERIES_N = Math.max(10, Number(nArg) || 60);
-const data = { monsters: JSON.parse(fs.readFileSync('data/monsters.json')).monsters, skills: JSON.parse(fs.readFileSync('data/skills.json')).skills };
+const data = { monsters: JSON.parse(fs.readFileSync('data/monsters.json')).monsters, skills: JSON.parse(fs.readFileSync('data/skills.json')).skills, uniques: JSON.parse(fs.readFileSync('data/uniques.json')).monsters };
 const tower = JSON.parse(fs.readFileSync(towerPath));
 const r = new Rng(20261114);
 
@@ -34,7 +35,7 @@ const TIERS = [['平均', pool], ['上位30%', pool.filter(x => x.wr >= at(0.70)
 const rateOne = p => { let w = 0; const N = 300; for (let k = 0; k < N; k++) w += score(simulate(p, pool[r.int(pool.length)].p, r)); return w / N; };
 const SK = ['技A', '技B', '固有'];
 const memberInfo = j => {
-  const p = analyze(j, data), m = p.monster;
+  const p = analyzeAny(j, data), m = p.monster;
   return { jan: j, speciesId: p.speciesId, name: m.name, el: m.el, hp: p.stats.hp, atk: p.stats.atk, mat: p.stats.mat, spd: p.stats.spd, physRes: p.res.phys, magRes: p.res.mag,
     skills: p.slots.map((s, i) => `${SK[i] || ''}：${s.name}（${s.el}・${s.type === 'phys' ? '物理' : '魔法'}・威力${s.power}）`), E: rateOne(p), _p: p };
 };

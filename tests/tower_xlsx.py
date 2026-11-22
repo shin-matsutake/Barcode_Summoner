@@ -10,7 +10,7 @@
 管理表で直すのは、黄色いセルだけ（使い方シートに、くわしく書いてある）。
 測定は tests/rate_tower.mjs（Node）がやる。
 """
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -138,8 +138,8 @@ def build_template(path):
         for k in range(5): wt.cell(row=r, column=3 + k).number_format = '@'
         for k, cc in enumerate('CDEFG'):   # 番号のチェック：13桁・チェックディジット（最後の1桁）。Uで始まる＝固有モンスター
             x = f'{cc}{r}'
-            wt.cell(row=r, column=10 + k, value=f'=IFERROR(IF({x}="","",IF(LEFT({x},1)="U","固有",IF(LEN({x})<>13,"×",IF(MOD(10-MOD(SUMPRODUCT(--MID({x},ROW($1:$12),1),{{1;3;1;3;1;3;1;3;1;3;1;3}}),10),10)=--RIGHT({x},1),"OK","×")))),"×")').font = f_note
-        wt.cell(row=r, column=9, value=f'=IF(COUNTA(C{r}:G{r})=0,"",IF(COUNTIF(J{r}:N{r},"×")>0,"番号をたしかめてください",IF(COUNTIF(J{r}:N{r},"固有")>0,"固有を含む（ゲーム未対応）",IF(COUNTA(C{r}:G{r})<IFERROR(INDEX(\'{S_STAGE}\'!$D$2:$D${ROW_MAX_STAGE},MATCH(A{r},\'{S_STAGE}\'!$A$2:$A${ROW_MAX_STAGE},0)),0),"人数が足りない","OK"))))').font = f_norm
+            wt.cell(row=r, column=10 + k, value=f'=IFERROR(IF({x}="","",IF(OR(LEFT({x},1)="U",LEFT({x},1)="M"),"固有",IF(LEN({x})<>13,"×",IF(MOD(10-MOD(SUMPRODUCT(--MID({x},ROW($1:$12),1),{{1;3;1;3;1;3;1;3;1;3;1;3}}),10),10)=--RIGHT({x},1),"OK","×")))),"×")').font = f_note
+        wt.cell(row=r, column=9, value=f'=IF(COUNTA(C{r}:G{r})=0,"",IF(COUNTIF(J{r}:N{r},"×")>0,"番号をたしかめてください",IF(COUNTIF(J{r}:N{r},"固有")>0,"固有を含む",IF(COUNTA(C{r}:G{r})<IFERROR(INDEX(\'{S_STAGE}\'!$D$2:$D${ROW_MAX_STAGE},MATCH(A{r},\'{S_STAGE}\'!$A$2:$A${ROW_MAX_STAGE},0)),0),"人数が足りない","OK"))))').font = f_norm
         wt.cell(row=r, column=9).fill = fill_auto
     for cc in 'JKLMN': wt.column_dimensions[cc].hidden = True
     wt.freeze_panes = 'C2'
@@ -267,13 +267,23 @@ def read_workbook(path):
         members = [x for x in raw if x]
         if not members: continue
         pn = wt.cell(row=r, column=2).value
-        bad = [x for x in members if not (x[0] == 'U' or check_digit_ok(x))]
+        bad = [x for x in members if not (x[0] == 'U' or is_unique(x) or check_digit_ok(x))]
         if bad: errs.append(f'{S_TEAM} {r}行（階層{s}・パターン{pn}）：番号が正しくありません {bad}'); continue
         if any(x[0] == 'U' for x in members):
-            warns.append(f'{S_TEAM} {r}行（階層{s}・パターン{pn}）：固有モンスターを含むので、ゲーム未対応のため出力しません'); continue
+            warns.append(f'{S_TEAM} {r}行（階層{s}・パターン{pn}）：Uで始まる古い書き方の固有IDを含むので出力しません。M101 のように書いてください'); continue
         if s not in stages: warns.append(f'{S_TEAM} {r}行：階層{s}が「{S_STAGE}」にないので、無視します'); continue
         teams.setdefault(s, []).append(members)
     return wb, stages, teams, errs, warns
+
+
+def uniq_ids():
+    try: return {m['id'] for m in json.load(open('data/uniques.json', encoding='utf-8'))['monsters']}
+    except Exception: return set()
+
+
+def is_unique(x):
+    """M101 の形で、data/uniques.json にある固有モンスターか"""
+    m = re.fullmatch(r'M(\d{3,})', str(x)); return bool(m) and int(m.group(1)) in uniq_ids()
 
 
 def run_rating(n):

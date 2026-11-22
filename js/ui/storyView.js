@@ -5,10 +5,10 @@
 //   オート：文字が出そろってから、少し待って、自動で次へ（待ち時間は、オプションの「オートの速さ」）。声が鳴っているときは、鳴り終わるまで待つ。
 //           最後の1行では止まる（いきなりバトルに入らない）。ログを開いている間・確認のダイアログの間は、止まる
 //   ログ：ここまでの会話を、さかのぼって読む
-//   音声：audio/voice/<音声ID>.mp3 があれば、セリフに合わせて鳴らす（なければ、鳴らさない）
-import { soundOn } from '../audio.js?v=20261121-3';
-import { h } from './dom.js?v=20261121-3';
-import { confirmDialog } from './dialog.js?v=20261121-3';
+//   音声：sound/voice/<音声ID>.mp3 があれば、セリフに合わせて鳴らす（なければ、鳴らさない）
+import { soundOn } from '../audio.js?v=20261122-1';
+import { h } from './dom.js?v=20261122-1';
+import { confirmDialog } from './dialog.js?v=20261122-1';
 
 const CHAR_MS = 32;   // 1文字が出る間隔（ミリ秒）
 
@@ -137,7 +137,7 @@ export function story(root, ctx, params = {}) {
     voiceBusy = false;
     if (!id || !soundOn()) return;   // 消音のときは鳴らさない
     try {
-      const a = new Audio(`audio/voice/${id}.mp3`); a.volume = Math.max(0, Math.min(1, (ctx.store.get().options.se || 0) / 100));
+      const a = new Audio(`sound/voice/${id}.mp3`); a.volume = Math.max(0, Math.min(1, (ctx.store.get().options.se || 0) / 100));
       voice = a;
       a.onplaying = () => { if (voice !== a) return; voiceBusy = true; clearTimeout(autoTimer); };   // 鳴り始めたら、オートは声の終わりまで待つ
       a.onended = () => { if (voice !== a) return; voiceBusy = false; if (!typing) scheduleAuto(VOICE_GAP); };

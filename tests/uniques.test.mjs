@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Rng } from '../js/core/rng.js';
 import { analyze } from '../js/core/jan.js';
+import { analyzeAny, isUniqueCode } from '../js/unique.js';
+import { isUniqueFoe, pickFoeParty } from '../js/towerRules.js';
 import { createFighter, newBattle, resolveTurn, simulate, allowedSlots, calcDamage, CONFIG } from '../js/core/battle.js';
-const data = { monsters: JSON.parse(fs.readFileSync('data/monsters.json')).monsters, skills: JSON.parse(fs.readFileSync('data/skills.json')).skills };
 const U = JSON.parse(fs.readFileSync('data/uniques.json')).monsters;
+const data = { monsters: JSON.parse(fs.readFileSync('data/monsters.json')).monsters, skills: JSON.parse(fs.readFileSync('data/skills.json')).skills, uniques: U };
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
 
 const sk = (el, type, power, effects = [], name = el + type + power) => ({ name, el, type, power, effects, text: '' });
@@ -182,6 +184,38 @@ t('すべての固有モンスターが、ランダムな相手と戦って、�
     for (const e of st.log) if (e.t === 'hit') assert(Number.isInteger(e.dmg) && e.dmg >= 0, `${m.name} dmg=${e.dmg}`);
     assert(st.turn <= CONFIG.MAX_TURNS + 1, m.name);
   }
+});
+
+t('タワー：M101 などの固有指定を、戦える形にして読める。13桁のバーコードも、そのまま読める', () => {
+  assert(isUniqueCode('M101') && isUniqueCode('101') && isUniqueCode('101:4901234567894') && !isUniqueCode('4901234567894'));
+  const p = analyzeAny('M901', data), m = uOf('偽ノ奇跡・天火降臨') && U.find(x => x.id === 901);
+  assert.equal(p.monster.name, m.name); assert.deepEqual(p.stats, m.stats); assert.equal(p.slots.length, 3); assert.equal(p.slots[2].name, m.unique.name);
+  assert.deepEqual(analyzeAny('4901234567894', data).stats, analyze('4901234567894', data).stats);
+  assert.throws(() => analyzeAny('M999', data));
+});
+t('タワー：固有は、必ず出て、最後の枠に並ぶ（M101の書き方でも）', () => {
+  assert(isUniqueFoe('M101') && isUniqueFoe('101:4901234567894') && !isUniqueFoe('4901234567894'));
+  const team = ['4901234567894', '4901234567894', 'M901', '4901234567894', 'M902'];
+  for (let k = 0; k < 50; k++) { const p = pickFoeParty(team, 3); assert.deepEqual(p.slice(-2).sort(), ['M901', 'M902']); }
+});
+t('タワー：tower.json の敵は、固有もふくめて、すべて読めて、戦っても、おかしな数字が出ない', () => {
+  const T = JSON.parse(fs.readFileSync('data/tower.json')).stages, r = new Rng(3);
+  assert(T.length >= 26); let uniq = 0;
+  for (const stg of T) for (const team of stg.teams) {
+    assert(team.length >= stg.rule.fight, `階層${stg.stage}の人数`);
+    const prof = team.map(j => { if (isUniqueCode(j)) uniq++; return analyzeAny(j, data); });
+    const foe = analyze(Array.from({ length: 13 }, () => r.int(10)).join(''), data);
+    const st = simulate(foe, prof[0], r);
+    assert(st.over && Number.isFinite(st.a.hp) && Number.isFinite(st.b.hp));
+  }
+  assert(uniq > 0);
+});
+
+t('同じ個体（シルバーフェンリル・鬼）は、画像の番号が共通。名前と能力は、それぞれ別', () => {
+  const img = id => analyzeAny('M' + id, data).monster.imageId;
+  assert.deepEqual([901, 915, 917].map(img), [901, 901, 901]); assert.deepEqual([903, 916].map(img), [903, 903]);
+  assert.equal(img(102), 102);
+  assert.notEqual(analyzeAny('M901', data).stats.hp, analyzeAny('M915', data).stats.hp);
 });
 
 console.log(`${n} tests passed`);

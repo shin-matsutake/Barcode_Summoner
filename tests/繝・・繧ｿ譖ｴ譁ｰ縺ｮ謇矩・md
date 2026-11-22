@@ -41,3 +41,14 @@ python3 tests/tower_xlsx.py import   タワー管理表.xlsx    # 管理表 → 
 - 強さの測定は `tests/rate_tower.mjs`（Node）。単独でも、`node tests/rate_tower.mjs` で動く。
 - 敵チームが1つもない階層は、tower.json に出ない。固有モンスター（Uで始まるID）を含むチームは、ゲーム側が未対応のため、出力されない。
 - tower.json の `ai`（敵のAI）は、ゲームが読む。`boss`・`foe`（敵キャラ名・立ち絵）は、今は保存だけ（ゲームでは使わない）。
+
+## 固有モンスター（番号100以上）を更新するとき（tests/import_uniques.py）
+```
+python3 tests/import_uniques.py monster_list.xlsx data [--xlsx-out 直したExcel.xlsx]
+```
+- monster_list.xlsx の「固有モンスター」シート → `data/uniques.json`。No100と、書き方の例の行は取り込まない。
+- 効果の**文章**と**コード**は、`import_uniques.py` の `SKILLS`（技の名前ごと）に書いてある。新しい固有技を足すときは、ここに足す（コアに新しい部品が要る場合は、`js/core/battle.js` も）。
+- 技A・技Bは、技一覧の名前から番号に直す。
+- 能力は、**敵として出るときの値**。仲間にするときの値と召喚のコードは、決まってから足す（未実装）。
+- タワーの管理表の敵チームには、`M101` のように書く。`tests/tower_xlsx.py` が、`data/uniques.json` にある番号か確かめて、`tower.json` に `"M101"` のまま出す。ゲームは `js/unique.js` で読む。
+- 固有は、敵チームの**最後の枠**に並び、必ず出る（`towerRules.js` の `pickFoeParty`）。

@@ -3,8 +3,8 @@
 // 後ろ向きがないときは正面を使う。顔アップ（アイコン）は、正面の上のほうを拡大して使う。
 // どの絵も、描かれている範囲を測って、枠にぴったり合わせて表示する（sprite.js）。
 // 属性アイコンは images/elements/fire.png（water／fire／earth／wind／light／dark。すべて小文字）
-import { h } from './dom.js?v=20261121-3';
-import { fitArt } from './sprite.js?v=20261121-3';
+import { h } from './dom.js?v=20261122-1';
+import { fitArt } from './sprite.js?v=20261122-1';
 
 export const EL = {
   water: { ja: '水', c: '#3b8bff', g: '#fff' }, fire: { ja: '火', c: '#ff6a3d', g: '#fff' }, earth: { ja: '土', c: '#b07a35', g: '#fff' },
@@ -32,7 +32,7 @@ export function portrait(monster, { view = 'front', cls = '', fit = {} } = {}) {
   const ph = h('div', 'pt-ph');
   ph.append(h('b', '', EL[monster.el].ja));
   box.append(ph);
-  const f = `images/monsters/M${pad(monster.id)}`;
+  const f = `images/monsters/M${pad(monster.imageId ?? monster.id)}`;   // imageId：同じ個体の固有モンスターは、画像を1枚にそろえる
   const list = view === 'back' ? [`${f}_B.png`, `${f}_F.png`] : [`${f}_F.png`];
   loadImage(list, img => {
     img.alt = monster.name; box.classList.add('has-img'); box.append(img);
@@ -46,7 +46,7 @@ const warmed = new Set();
 export function preloadMonsters(monsters) {
   for (const m of monsters) {
     for (const suffix of ['F', 'B']) {
-      const u = `images/monsters/M${pad(m.id)}_${suffix}.png`;
+      const u = `images/monsters/M${pad(m.imageId ?? m.id)}_${suffix}.png`;
       if (warmed.has(u) || missing.has(u)) continue;
       warmed.add(u);
       const img = new Image(); img.onerror = () => missing.add(u); img.src = u;

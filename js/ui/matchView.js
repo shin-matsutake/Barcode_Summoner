@@ -1,19 +1,19 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261121-3';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261121-3';
-import { enterStage } from './modes.js?v=20261121-3';
-import { preloadMonsters } from './portrait.js?v=20261121-3';
-import { playIntro } from './battleIntro.js?v=20261121-3';
-import { stageOf } from '../data.js?v=20261121-3';
-import { afterBattle, releaseInfo } from '../towerRules.js?v=20261121-3';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261121-3';
-import { analyze } from '../core/jan.js?v=20261121-3';
-import { beats } from '../core/rules.js?v=20261121-3';
-import { Rng } from '../core/rng.js?v=20261121-3';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261121-3';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261121-3';
-import { chooseSlot } from './ai.js?v=20261121-3';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261121-3';
+import { h, sleep, today } from './dom.js?v=20261122-1';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261122-1';
+import { enterStage } from './modes.js?v=20261122-1';
+import { preloadMonsters } from './portrait.js?v=20261122-1';
+import { playIntro } from './battleIntro.js?v=20261122-1';
+import { stageOf } from '../data.js?v=20261122-1';
+import { afterBattle, releaseInfo } from '../towerRules.js?v=20261122-1';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261122-1';
+import { analyzeAny } from '../unique.js?v=20261122-1';
+import { beats } from '../core/rules.js?v=20261122-1';
+import { Rng } from '../core/rng.js?v=20261122-1';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261122-1';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261122-1';
+import { chooseSlot } from './ai.js?v=20261122-1';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261122-1';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -33,11 +33,11 @@ export function match(root, ctx, params) {
   const pvp = params.kind === 'pvp' ? params.pvp : null;
   const M = pvp ? pvp.side : 'a';                                 // 自分の側（計算上の）
   const U = w => (M === 'a' ? w : (w === 'a' ? 'b' : 'a'));        // 計算上の側 → 画面の側（自分は下＝'a'）
-  preloadMonsters([...(params.mineJans || []), ...(params.foeJans || [])].map(j => analyze(j, ctx.data).monster));
+  preloadMonsters([...(params.mineJans || []), ...(params.foeJans || [])].map(j => analyzeAny(j, ctx.data).monster));
   const rng = new Rng(pvp ? pvp.seed : Date.now());
   let step = 0, waitingOpp = false, connTimer = 0;
   const watch = !!params.watch, aiB = params.ai || 1, aiA = params.aiA || 1;
-  const teamA = params.mineJans.map(j => analyze(j, ctx.data)), teamB = params.foeJans.map(j => analyze(j, ctx.data));
+  const teamA = params.mineJans.map(j => analyzeAny(j, ctx.data)), teamB = params.foeJans.map(j => analyzeAny(j, ctx.data));
   const s = startSeries(teamA, teamB);
   const label = params.labels || (watch ? { a: 'A', b: 'B' } : { a: 'あなた', b: '相手' });
   let alive = true, timerId = 0, locked = true, paused = false, speed = 1, tLeft = TIMER_SEC;
