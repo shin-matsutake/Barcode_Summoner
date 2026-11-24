@@ -3,13 +3,16 @@
 // 後ろ向きがないときは正面を使う。顔アップ（アイコン）は、正面の上のほうを拡大して使う。
 // どの絵も、描かれている範囲を測って、枠にぴったり合わせて表示する（sprite.js）。
 // 属性アイコンは images/elements/fire.png（water／fire／earth／wind／light／dark。すべて小文字）
-import { h } from './dom.js?v=20261122-1';
-import { fitArt } from './sprite.js?v=20261122-1';
+import { h } from './dom.js?v=20261124-1';
+import { fitArt } from './sprite.js?v=20261124-1';
 
 export const EL = {
   water: { ja: '水', c: '#3b8bff', g: '#fff' }, fire: { ja: '火', c: '#ff6a3d', g: '#fff' }, earth: { ja: '土', c: '#b07a35', g: '#fff' },
   wind: { ja: '風', c: '#3fbf7f', g: '#fff' }, light: { ja: '光', c: '#f4f1e0', g: '#2b2a20' }, dark: { ja: '闇', c: '#8366e0', g: '#fff' },   // c＝色、g＝丸の中の文字の色
 };
+// 絵の大きさ（バトルの絵だけに掛ける倍率）。monster.size：特大／大／中／小／極小（空欄＝特大）。ストックや図鑑のアイコンには、使わない
+export const SIZE_SCALE = { '特大': 1, '大': 0.9, '中': 0.75, '小': 0.6, '極小': 0.5 };
+export const sizeScale = monster => SIZE_SCALE[monster && monster.size] ?? 1;
 const missing = new Set();
 const pad = n => String(n).padStart(3, '0');
 

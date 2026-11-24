@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Rng } from '../js/core/rng.js';
 import { analyze } from '../js/core/jan.js';
-import { analyzeAny, isUniqueCode } from '../js/unique.js';
+import { analyzeAny, isUniqueCode, uniqueByCode, codeHash } from '../js/unique.js';
+import { sha256Hex } from '../js/sha256.js';
+import { sizeScale, SIZE_SCALE } from '../js/ui/portrait.js';
+import { isValidCheckDigit } from '../js/core/jan.js';
 import { isUniqueFoe, pickFoeParty } from '../js/towerRules.js';
+import { beats } from '../js/core/rules.js';
 import { createFighter, newBattle, resolveTurn, simulate, allowedSlots, calcDamage, CONFIG } from '../js/core/battle.js';
 const U = JSON.parse(fs.readFileSync('data/uniques.json')).monsters;
 const data = { monsters: JSON.parse(fs.readFileSync('data/monsters.json')).monsters, skills: JSON.parse(fs.readFileSync('data/skills.json')).skills, uniques: U };
@@ -20,11 +24,13 @@ const fight = (pa, pb) => newBattle(createFighter(pa), createFighter(pb));
 const turn = (st, a, b) => resolveTurn(st, a, b, new Rng(1));
 const hits = (ev, who) => ev.filter(e => e.t === 'hit' && e.who === who);
 const filler = sk('earth', 'phys', 10, [], 'ざこ');
+// 属性の有利・不利が起きない、相手の属性（管理表で、固有技の属性を変えても、テストが崩れないように）
+const neutralEl = el => ['fire', 'wind', 'earth', 'water', 'light', 'dark'].find(e => e !== el && !beats(e, el) && !beats(el, e) && !(['light', 'dark'].includes(e) && ['light', 'dark'].includes(el)));
 
 t('固有モンスター：24体、番号の重複なし、No100は入っていない', () => {
   assert.equal(U.length, 24);
   assert.equal(new Set(U.map(m => m.id)).size, 24);
-  assert(!U.some(m => m.id === 100));
+  assert(!U.some(m => m.id === 121));            // リングカーバンクル（121）は、固有技のデータができるまで、入れない
   for (const m of U) { assert(m.skills.length === 2 && m.skills.every(i => data.skills[i])); assert(m.unique.effects.length > 0); }
 });
 t('固有技の効果の部品は、すべて、コアが知っているもの', () => {
@@ -133,7 +139,7 @@ t('真・神秘結界は反動をコピーしない／神秘結界はコピー�
   assert(!b.some(e => e.t === 'selfDamage' && e.who === 'a'));
 });
 t('クイーンスライム：後攻なら、受けた攻撃の威力分、威力が増える', () => {
-  const m = uOf('ぷるぷるボディ'), foeSk = sk('earth', 'phys', 80, [], 'ぶつ');
+  const m = uOf('ぷるぷるボディ'), foeSk = sk(neutralEl(uOf('ぷるぷるボディ').unique.el), 'phys', 80, [], 'ぶつ');
   const st = fight(uProf(m, { spd: 1 }), prof('earth', { spd: 999, hp: 9999 }, [foeSk, filler, filler]));
   const a = st.a, b = st.b, ev = turn(st, 2, 0);
   const h = hits(ev, 'a')[0], exp = calcDamage(a, { el: m.unique.el, type: m.unique.type, power: m.unique.power + 80 }, b, 1);
@@ -188,15 +194,15 @@ t('すべての固有モンスターが、ランダムな相手と戦って、�
 
 t('タワー：M101 などの固有指定を、戦える形にして読める。13桁のバーコードも、そのまま読める', () => {
   assert(isUniqueCode('M101') && isUniqueCode('101') && isUniqueCode('101:4901234567894') && !isUniqueCode('4901234567894'));
-  const p = analyzeAny('M901', data), m = uOf('偽ノ奇跡・天火降臨') && U.find(x => x.id === 901);
+  const p = analyzeAny('M103', data), m = U.find(x => x.id === 103);   // シルバーフェンリル
   assert.equal(p.monster.name, m.name); assert.deepEqual(p.stats, m.stats); assert.equal(p.slots.length, 3); assert.equal(p.slots[2].name, m.unique.name);
   assert.deepEqual(analyzeAny('4901234567894', data).stats, analyze('4901234567894', data).stats);
   assert.throws(() => analyzeAny('M999', data));
 });
 t('タワー：固有は、必ず出て、最後の枠に並ぶ（M101の書き方でも）', () => {
   assert(isUniqueFoe('M101') && isUniqueFoe('101:4901234567894') && !isUniqueFoe('4901234567894'));
-  const team = ['4901234567894', '4901234567894', 'M901', '4901234567894', 'M902'];
-  for (let k = 0; k < 50; k++) { const p = pickFoeParty(team, 3); assert.deepEqual(p.slice(-2).sort(), ['M901', 'M902']); }
+  const team = ['4901234567894', '4901234567894', 'M103', '4901234567894', 'M113'];
+  for (let k = 0; k < 50; k++) { const p = pickFoeParty(team, 3); assert.deepEqual(p.slice(-2).sort(), ['M103', 'M113']); }
 });
 t('タワー：tower.json の敵は、固有もふくめて、すべて読めて、戦っても、おかしな数字が出ない', () => {
   const T = JSON.parse(fs.readFileSync('data/tower.json')).stages, r = new Rng(3);
@@ -213,9 +219,80 @@ t('タワー：tower.json の敵は、固有もふくめて、すべて読めて
 
 t('同じ個体（シルバーフェンリル・鬼）は、画像の番号が共通。名前と能力は、それぞれ別', () => {
   const img = id => analyzeAny('M' + id, data).monster.imageId;
-  assert.deepEqual([901, 915, 917].map(img), [901, 901, 901]); assert.deepEqual([903, 916].map(img), [903, 903]);
-  assert.equal(img(102), 102);
-  assert.notEqual(analyzeAny('M901', data).stats.hp, analyzeAny('M915', data).stats.hp);
+  assert.deepEqual([103, 915, 917].map(img), [103, 103, 103]); assert.deepEqual([102, 916].map(img), [102, 102]);   // シルバーフェンリル・鬼は、図鑑・画像が共通
+  assert.equal(img(104), 104);
+  assert.notEqual(analyzeAny('M103', data).stats.hp, analyzeAny('M915', data).stats.hp);
+});
+
+t('大きさ：全モンスターに、特大〜極小のどれか（空欄は特大）。倍率は、特大1.0〜極小0.5', () => {
+  const ok = new Set(['特大', '大', '中', '小', '極小', undefined]);
+  for (const m of [...data.monsters, ...U]) assert(ok.has(m.size), `${m.name} の大きさ ${m.size}`);
+  assert.equal(data.monsters.filter(m => m.size).length, 100);                 // 通常モンスターは、全員に入っている
+  assert.deepEqual(['特大', '大', '中', '小', '極小'].map(k => SIZE_SCALE[k]), [1, 0.9, 0.75, 0.6, 0.5]);
+  assert.equal(sizeScale(undefined), 1); assert.equal(sizeScale({}), 1); assert.equal(sizeScale({ size: '小' }), 0.6);
+  assert.equal(analyzeAny('M103', data).monster.size, U.find(x => x.id === 103).size);   // 固有も、大きさが渡る
+  for (const id of [915, 917]) assert.equal(U.find(x => x.id === id).size, U.find(x => x.id === 103).size);   // 同じ個体は、大きさも共通
+});
+t('固有ID：図鑑のID（100〜121）。同じ個体の別の姿は、画像IDが共通で、IDとステータスが別', () => {
+  const idmap = JSON.parse(fs.readFileSync('data/unique_id_map.json'));
+  assert.equal(Object.keys(idmap).length, 24); assert.equal(new Set(Object.values(idmap)).size, 24);
+  for (const m of U) assert(m.id >= 100 && m.id <= 121 || [915, 916, 917].includes(m.id), `${m.name} のID ${m.id}`);
+  assert.equal(idmap[901], 103); assert.equal(idmap[903], 102); assert.equal(idmap[107], 100); assert.equal(idmap[914], 120);   // 名前を基準にした対応
+});
+t('召喚用の枠：ally と13桁コードの両方が入った個体だけ、13桁のコードで仲間になる', () => {
+  const base = U.find(x => x.id === 104);
+  const body = '490123456789'; const sum = [...body].reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0), code = body + ((10 - sum % 10) % 10);
+  assert(isValidCheckDigit(code));
+  const d2 = { ...data, uniques: U.map(x => x.id === 104 ? { ...base, codeHash: codeHash(code), ally: { skills: base.skills, power: base.unique.power, stats: { hp: 1111, atk: 22, mat: 33, spd: 44 }, res: { phys: 0.1, mag: 0.2 } } } : x) };
+  const p = analyzeAny(code, d2);
+  assert(p.isUnique && p.isAlly && p.uniqueId === 104); assert.equal(p.stats.hp, 1111); assert.equal(p.res.mag, 0.2); assert.equal(p.slots[2].name, base.unique.name);
+  assert.equal(analyzeAny('M104', d2).stats.hp, base.stats.hp);                          // タワーの敵は、タワー参加時のステータスのまま
+  assert.equal(uniqueByCode(code, data), null);                                           // コードが空欄の間は、召喚できない
+  assert.deepEqual(analyzeAny('4006381333931', d2).stats, analyze('4006381333931', d2).stats);   // ふつうのバーコードは、いままでどおり
+  assert.equal(U.filter(x => x.ally).length, 21);                                          // 召喚用のステータスがある＝召喚できる個体
+  assert(U.filter(x => x.ally).every(x => x.codeHash));                                    // 召喚できる個体には、コードがある
+});
+t('13桁コード：データには、ハッシュ値だけ。コードそのものは、入っていない', () => {
+  assert.equal(sha256Hex('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');   // SHA-256の、よく知られた値
+  assert.equal(codeHash('4901234567894'), 'e783cad323e1d895abc8fa054c068f439ce14befa659a72cc2cfa32a1b743f8b');   // Python側（import_uniques.py）と、同じ値
+  const raw = fs.readFileSync('data/uniques.json', 'utf8');
+  assert(!/"\d{13}"/.test(raw), 'uniques.json に、13桁のコード（文字列）が入っている');   // 0.333… のような小数は、数えない
+  assert(!raw.includes('"code"'));
+  assert.equal(U.filter(x => x.codeHash).length, 21);                                     // 図鑑の本体21体に、コードがある（リングカーバンクルは、固有技のデータができてから）
+  assert.equal(new Set(U.map(x => x.codeHash).filter(Boolean)).size, 21);                 // 重複なし
+  assert(U.filter(x => x.imageId !== x.id).every(x => !x.codeHash));                       // 別の姿（915〜917）には、コードがない
+});
+
+t('場面ごとの設定：ストーリー用は、空欄の項目がタワー用と同じ。召喚用は、技・威力・ステータスを、別に指定できる', () => {
+  const base = U.find(x => x.id === 104);
+  assert.deepEqual(analyzeAny('M104@story', data).stats, analyzeAny('M104', data).stats);            // ストーリー用が空欄なら、タワー用と同じ
+  assert(isUniqueCode('M104@story') && !isUniqueCode('M104@x'));
+  const d2 = { ...data, uniques: U.map(x => x.id === 104 ? { ...base,
+    story: { skills: [0, 1], power: 999, stats: { hp: 10, atk: 20, mat: 30, spd: 40 }, res: { phys: 0.5, mag: 0.5 } },
+    ally: { skills: [2, 3], power: 77, stats: { hp: 5, atk: 6, mat: 7, spd: 8 }, res: { phys: 0, mag: 0 } } } : x) };
+  const tw = analyzeAny('M104', d2), st = analyzeAny('M104@story', d2);
+  assert.equal(tw.stats.hp, base.stats.hp); assert.equal(tw.slots[2].power, base.unique.power);              // タワー用は、そのまま
+  assert.equal(st.stats.hp, 10); assert.equal(st.slots[2].power, 999); assert.equal(st.slots[0].name, data.skills[0].name); assert.equal(st.scene, 'story');
+  assert.equal(st.monster.unique.power, 999); assert.equal(st.slots[1].name, data.skills[1].name);
+  assert.throws(() => analyzeAny('M104@story', { ...data, uniques: U.map(x => x.id === 104 ? { ...base, story: null } : x) }));   // ストーリー用がないとき
+});
+
+t('タワー：敵の人数は、いつも、階層のルールの「戦う数」と同じ（固有がいても、増えない）。階層5以降は、相手は3体（仕様）', () => {
+  const T = JSON.parse(fs.readFileSync('data/tower.json')).stages, r = new Rng(11);
+  for (const stg of T) for (const team of stg.teams) {
+    assert(stg.rule.fight <= stg.rule.bring, `階層${stg.stage}：戦う数が持ち込み数より多い`);
+    for (let k = 0; k < 200; k++) {
+      const party = pickFoeParty(team.slice(0, stg.rule.bring), stg.rule.fight, () => r.next());
+      assert.equal(party.length, Math.min(stg.rule.fight, team.length), `階層${stg.stage}の敵が ${party.length} 体`);
+      assert.equal(new Set(party).size, party.length);                                          // 同じ個体が、2回出ない
+      const u = team.filter(isUniqueFoe); assert(party.filter(isUniqueFoe).length === Math.min(u.length, stg.rule.fight));   // 固有は、必ず出る（戦う数まで）
+    }
+  }
+  assert.deepEqual(T.filter(s => s.stage >= 5 && s.rule.fight !== 3).map(s => s.stage), []);                // 階層5以降は、相手は3体（仕様）
+  // 4体・5体にできる仕組みは、ミッションなどのために、残す（データで戦う数を変えれば、そのとおりになる）
+  const five = ['a', 'b', 'c', 'd', 'e'];
+  for (const n of [1, 2, 3, 4, 5]) assert.equal(pickFoeParty(five, n).length, n);
+  assert.equal(pickFoeParty(['a', 'M101', 'M102', 'M103', 'M104'], 3).length, 3);
 });
 
 console.log(`${n} tests passed`);

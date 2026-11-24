@@ -1,10 +1,16 @@
 # 固有モンスター（monster_list.xlsx の「固有モンスター」シート）→ data/uniques.json
-# 使い方：python3 tests/import_uniques.py monster_list.xlsx data [--xlsx-out 直したExcel.xlsx]
+# 使い方：python3 tests/import_uniques.py 固有モンスター管理表.xlsx data
+#   ・固有モンスターの情報は、管理表の1枚だけから読む（ほかの資料は見ない）
+#   ・場面ごとに、技A・技B・固有技の威力・ステータスを指定できる：タワー用（基本）／ストーリー用（空欄の項目は、タワー用と同じ）／召喚用（技A・技B・威力の空欄は、タワー用と同じ。ステータス6項目が全部入ったときだけ召喚できる）
+#   ・固有技の効果の文章とコードは、下の SKILLS（技の名前ごと）。属性・種別・威力は、管理表に書く
 #   ・No 100 は取り込まない（調整中）。書き方の例の行も取り込まない
 #   ・固有技の効果の文章は、下の TEXT で「今までの形（1行＝1つの効果）」にそろえる（Excelにも書き戻せる）
 #   ・効果のコード（effects）は、下の EFFECTS に、技の名前ごとに書く（文章から自動では作らない）
 #   ・技A・技B は、技一覧の名前から、番号に直す
-import json, sys, re, openpyxl
+import json, sys, re, hashlib, openpyxl
+
+CODE_SALT = 'barcode-summoner:unique:'   # js/unique.js の CODE_SALT と同じ。ゲームのデータには、コードそのものではなく、ハッシュ値だけを入れる
+code_hash = lambda code: hashlib.sha256((CODE_SALT + code).encode('utf-8')).hexdigest()
 
 EL = {'火': 'fire', '風': 'wind', '土': 'earth', '水': 'water', '光': 'light', '闇': 'dark'}
 TY = {'物理': 'phys', '魔法': 'mag'}
@@ -19,6 +25,8 @@ SKILLS = {
    [{'op': 'forceFirst'}, {'op': 'nullifyFoe'}, {'op': 'copyFoe'}, {'op': 'cooldown', 'n': 2}]),
  'ミステリアス・ジュエルバリア': ('必ず先攻になる\n相手の攻撃を無効化し、無効化した攻撃を、反動や追加効果もふくめて、コピーして追加で使う',
    [{'op': 'forceFirst'}, {'op': 'nullifyFoe'}, {'op': 'copyFoe'}]),   # No100用（取り込まない。文章だけ直す）
+ '神域・大秘宝結界': ('必ず先攻になる\n相手の攻撃を無効化し、無効化した攻撃を、反動や追加効果もふくめて、コピーして追加で使う',
+   [{'op': 'forceFirst'}, {'op': 'nullifyFoe'}, {'op': 'copyFoe'}]),   # リングカーバンクル（旧名：ミステリアス・ジュエルバリア）
  '真・神秘結界': ('必ず先攻になる\n相手の攻撃を無効化し、無効化した攻撃を、追加効果もふくめて、コピーして追加で使う\nただし反動は無効化する\nこの技は1度使うと2ターン使用できない',
    [{'op': 'forceFirst'}, {'op': 'nullifyFoe'}, {'op': 'copyFoe', 'noRecoil': True}, {'op': 'cooldown', 'n': 2}]),
  'もふもふ大結界': ('必ず後攻になる\nこのターンに受けた相手の攻撃を、追加効果もふくめて、コピーして追加で使う\n与えたダメージの1/3のHPを回復する\n次のターンに受けるダメージを半減する',
@@ -61,44 +69,110 @@ SKILLS = {
  '終末黙示': ('相手に風属性威力130の追加物理攻撃と火属性威力130の追加物理攻撃\n次のターン行動ができない\n次のターン受けるダメージが倍になる',
    [ex('wind', 'phys', 130), ex('fire', 'phys', 130), {'op': 'selfStun'}, {'op': 'nextDouble'}]),
 }
-# 画像を共通にする個体（同じ名前の固有モンスターは、いちばん小さい番号の画像を使う）。番号を変えるときは、IMAGE_ID に書く（例：{915: 901}）
-IMAGE_ID = {}
 NAME_FIX = {'リングカーカーバンクル': 'リングカーバンクル'}   # 名前の誤字
 
+
+def check_ok(code):
+    """13桁のコードの、13桁目（確認用の数字）が合っているか（ゲームの isValidCheckDigit と同じ計算）"""
+    if not re.fullmatch(r'\d{13}', code): return False
+    d = [int(c) for c in code]; t = sum(v * (3 if i % 2 else 1) for i, v in enumerate(d[:12]))
+    return (10 - t % 10) % 10 == d[12]
+
+STAT = [('HP', int), ('攻撃', int), ('魔攻', int), ('速さ', int), ('物耐', float), ('魔耐', float)]
+SCENES = [('タワー', 'tower'), ('ストーリー', 'story'), ('召喚', 'ally')]
+EL_JA = {v: k for k, v in EL.items()}
+
+def cell(v):
+    return None if v in (None, '') else v
+
+def read_master(path):
+    ws = openpyxl.load_workbook(path, data_only=True)['固有モンスター']
+    rows = list(ws.iter_rows(values_only=True)); H = {h: i for i, h in enumerate(rows[0]) if h}
+    out = []
+    for r in rows[1:]:
+        if r[H['ID']] is None: continue
+        g = lambda k: cell(r[H[k]])
+        code = g('13桁の固有コード')
+        if isinstance(code, (int, float)): code = str(int(code)).zfill(13)
+        row = {'id': int(g('ID')), 'name': g('名前'), 'el': g('属性'), 'imageId': int(g('画像ID（共通）')), 'sizeCell': g('大きさ（記入）'),
+               'desc': g('説明') or '', 'skill': g('固有技'), 'skEl': g('固有技の属性'), 'skType': g('固有技の種別'),
+               'code': str(code).strip() if code else None, 'sc': {}}
+        for ja, key in SCENES:
+            row['sc'][key] = {'skills': [g(f'{ja}：技A'), g(f'{ja}：技B')], 'power': g(f'{ja}：固有技の威力'),
+                              'vals': [g(f'{ja}：{k}') for k, _ in STAT]}
+        out.append(row)
+    own = {r['id']: r for r in out if r['imageId'] == r['id']}
+    for r in out:
+        sz = own[r['imageId']]['sizeCell'] if r['imageId'] in own else None
+        r['size'] = sz if sz in ('特大', '大', '中', '小', '極小') else None   # 空欄＝特大（データには入れない）
+    return out
+
 def main():
-    xl, out = sys.argv[1], sys.argv[2]
-    xl_out = sys.argv[sys.argv.index('--xlsx-out') + 1] if '--xlsx-out' in sys.argv else None
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    master_path, out = args[0], args[1]
+    master = read_master(master_path)
     S = json.load(open(f'{out}/skills.json', encoding='utf8'))['skills']
     sid = {s['name']: i for i, s in enumerate(S)}
-    wb = openpyxl.load_workbook(xl); ws = wb['固有モンスター']
-    mons, unknown = [], set()
-    for row in ws.iter_rows(min_row=2):
-        v = [c.value for c in row]
-        if v[0] is None: continue
-        if v[1] in NAME_FIX: row[1].value = v[1] = NAME_FIX[v[1]]
-        sk = v[9]
-        if sk not in SKILLS: unknown.add(sk); continue
-        text, eff = SKILLS[sk]
-        if v[13] != text: row[13].value = text        # 文章を、今までの形（1行＝1つの効果）にそろえる
-        note = str(v[19] or '')
-        if v[0] == 100 or note.startswith('←これは書き方の例'): continue   # No100と、書き方の例の行は、取り込まない
-        mons.append({
-            'id': int(v[0]), 'name': v[1], 'el': EL[v[2]],
-            'stats': {'hp': int(v[3]), 'atk': int(v[4]), 'mat': int(v[5]), 'spd': int(v[6])},
-            'res': {'phys': float(v[7]), 'mag': float(v[8])},
-            'unique': {'name': sk, 'el': EL[v[10]], 'type': TY[v[11]], 'power': int(v[12]), 'effects': eff, 'text': text},
-            'skills': [sid[v[17]], sid[v[18]]],      # 技A・技B（skills.json の番号）
-            'desc': v[14] or '', 'image': f'images/monsters/M{int(v[0])}_F.png', 'note': note,
-        })
-    if unknown: raise SystemExit(f'効果のコードが未登録の固有技：{sorted(unknown)}')
-    first = {}
-    for m in sorted(mons, key=lambda x: x['id']): first.setdefault(m['name'], m['id'])
-    for m in mons:
-        m['imageId'] = IMAGE_ID.get(m['id'], first[m['name']]); m['image'] = f"images/monsters/M{m['imageId']}_F.png"
+    mons, errs, skipped = [], [], []
+    for r in master:
+        who = f"{r['name']}（ID{r['id']}）"
+        tw = r['sc']['tower']
+        no_tower = not any(tw['vals']) and not any(tw['skills'])      # タワー用が空欄＝タワーには出ない（召喚用だけ）
+        al = r['sc']['ally']
+        if no_tower and not any(al['vals']):
+            skipped.append((r['id'], r['name'], 'タワー用も召喚用も空欄')); continue
+        if r['skill'] not in SKILLS: errs.append(f"{who}：固有技「{r['skill']}」の効果のコードが未登録です（新しい固有技は、コードを足す必要があります）"); continue
+        if r['el'] not in EL or r['skEl'] not in EL or r['skType'] not in TY: errs.append(f'{who}：属性・種別を確認してください'); continue
+        text, eff = SKILLS[r['skill']]
+        def scene(key):
+            """場面ごとの設定。ストーリー用は、空欄の項目をタワー用で補う。召喚用は、技A・技B・威力をタワー用で補い、ステータスは6項目すべて必要"""
+            sc = r['sc'][key]
+            sk = [sc['skills'][i] or tw['skills'][i] for i in (0, 1)]
+            if key != 'tower' and no_tower and key == 'story': return None
+            for n in sk:
+                if n is None: missing.append((r['id'], r['name'], f'{key}：技A・技Bが空欄')); return 'skip'
+                if n not in sid: errs.append(f"{who}（{key}）：技「{n}」が、技一覧にありません"); return None
+            pw = sc['power'] if sc['power'] is not None else tw['power']
+            if pw is None: errs.append(f'{who}（{key}）：固有技の威力が空欄です'); return None
+            vals = sc['vals'] if key == 'tower' else [v if v is not None else (tw['vals'][i] if key == 'story' else None) for i, v in enumerate(sc['vals'])]
+            if key == 'ally':
+                if all(v is None for v in vals): return None            # 召喚用ステータスが空欄＝まだ召喚できない
+                if any(v is None for v in vals): errs.append(f'{who}（召喚）：ステータスが一部だけ入っています。6項目すべて入れるか、すべて空欄にしてください'); return None
+            if any(v is None for v in vals): errs.append(f'{who}（{key}）：ステータスが空欄です'); return None
+            vals = [t(v) for (k, t), v in zip(STAT, vals)]
+            return {'skills': [sid[n] for n in sk], 'power': int(pw), 'stats': dict(zip(['hp', 'atk', 'mat', 'spd'], vals[:4])), 'res': dict(zip(['phys', 'mag'], vals[4:]))}
+        missing = []
+        T, St, A = (None, None, None) if False else (scene('tower') if not no_tower else None, scene('story'), scene('ally'))
+        if 'skip' in (T, St, A):
+            skipped.extend(missing); continue                         # 技A・技Bが空欄の行は、取り込まない（理由を出す）
+        if T is None and not no_tower: continue
+        if T is None and A is None: continue
+        base = T or A                                                   # タワーに出ない個体は、召喚用の値を、基本の値にする
+        m = {'id': r['id'], 'name': r['name'], 'el': EL[r['el']], 'imageId': r['imageId'],
+             'unique': {'name': r['skill'], 'el': EL[r['skEl']], 'type': TY[r['skType']], 'power': base['power'], 'effects': eff, 'text': text},
+             'skills': base['skills'], 'stats': base['stats'], 'res': base['res'],
+             'story': {k: St[k] for k in ('skills', 'power', 'stats', 'res')} if St else None,
+             'desc': r['desc'], 'image': f"images/monsters/M{r['imageId']}_F.png"}
+        if r['size']: m['size'] = r['size']
+        if no_tower: m['noTower'] = True                                 # タワーの敵としては使えない（召喚用だけ）
+        if A: m['ally'] = {k: A[k] for k in ('skills', 'power', 'stats', 'res')}
+        if r['code']:
+            c = r['code']
+            if not re.fullmatch(r'\d{13}', c): errs.append(f'{who}：コードは、数字13桁にしてください')
+            elif check_ok(c): errs.append(f'{who}：13桁目が合っているコードです。正規の商品のバーコードと重なるおそれがあるので、使えません（13桁目が合わない番号にしてください）')
+            m['codeHash'] = code_hash(c)   # コードそのものは、入れない
+        mons.append(m)
     ids = [m['id'] for m in mons]
-    if len(ids) != len(set(ids)): raise SystemExit(f'番号が重複：{sorted({i for i in ids if ids.count(i) > 1})}')
-    json.dump({'version': 1, 'monsters': sorted(mons, key=lambda m: m['id'])}, open(f'{out}/uniques.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-    print(f'固有モンスター {len(mons)} 体 → {out}/uniques.json')
-    if xl_out: wb.save(xl_out); print('直したExcel →', xl_out)
+    if len(ids) != len(set(ids)): errs.append(f'番号が重複：{sorted({i for i in ids if ids.count(i) > 1})}')
+    allc = [r['code'] for r in master if r['code']]
+    if len(allc) != len(set(allc)): errs.append('13桁のコードが、重複しています')
+    for i, a in enumerate(allc):
+        for b in allc[i + 1:]:
+            if re.fullmatch(r'\d{13}', a) and re.fullmatch(r'\d{13}', b) and sum(x != y for x, y in zip(a[:12], b[:12])) < 6:
+                errs.append('別々のコードどうしが、似すぎています（12桁のうち、違うのが6桁未満）。打ち間違いで、別のモンスターになるおそれがあります'); break
+    if errs: raise SystemExit('\n'.join(dict.fromkeys(errs)))
+    json.dump({'version': 3, 'monsters': sorted(mons, key=lambda m: m['id'])}, open(f'{out}/uniques.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    print(f"固有モンスター {len(mons)} 体 → {out}/uniques.json（ストーリー用あり：{sum(1 for m in mons if m['story'])} 体／コードあり：{sum(1 for m in mons if m.get('codeHash'))} 体／召喚できる：{sum(1 for m in mons if m.get('codeHash') and m.get('ally'))} 体）")
+    if skipped: print('取り込まなかった行：', skipped)
 
 if __name__ == '__main__': main()

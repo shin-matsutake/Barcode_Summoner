@@ -250,6 +250,7 @@ def read_workbook(path):
         if s in stages: errs.append(f'{S_STAGE} {r}行：階層{s}が重複しています')
         if not 1 <= bring <= 5: errs.append(f'階層{s}：持ち込みは1〜5です（{bring}）')
         if not 1 <= fight <= bring: errs.append(f'階層{s}：戦う数は、1以上、持ち込み数以下です（持ち込み{bring}・戦う{fight}）')
+        if s >= 5 and fight > 3: warns.append(f'階層{s}：戦う数が{fight}です。仕様は、階層5以降も、相手は3体です（4体以上にできる仕組みは、ミッションなどのために、残してあります）。意図したものか、確認してください')
         if ai not in AI_LABELS: errs.append(f'階層{s}：敵のAIは1〜4です（{ai}）')
         target = v(7)
         if isinstance(target, (int, float)) and target > 1: target = target / 100
@@ -267,6 +268,7 @@ def read_workbook(path):
         members = [x for x in raw if x]
         if not members: continue
         pn = wt.cell(row=r, column=2).value
+        if OLD_IDS: members = [('M%d' % ID_MAP[int(x[1:])] if re.fullmatch(r'M\d+', x) and int(x[1:]) in ID_MAP else x) for x in members]   # 古いID（M901など）を、新しいIDに直す
         bad = [x for x in members if not (x[0] == 'U' or is_unique(x) or check_digit_ok(x))]
         if bad: errs.append(f'{S_TEAM} {r}行（階層{s}・パターン{pn}）：番号が正しくありません {bad}'); continue
         if any(x[0] == 'U' for x in members):
@@ -276,8 +278,12 @@ def read_workbook(path):
     return wb, stages, teams, errs, warns
 
 
+OLD_IDS = '--old-ids' in sys.argv   # 敵チームに、古い固有ID（M901 など）が残っているExcelを、取り込むとき。data/unique_id_map.json で、新しいIDに直す
+ID_MAP = {int(k): v for k, v in json.load(open('data/unique_id_map.json', encoding='utf-8')).items()} if os.path.exists('data/unique_id_map.json') else {}
+
+
 def uniq_ids():
-    try: return {m['id'] for m in json.load(open('data/uniques.json', encoding='utf-8'))['monsters']}
+    try: return {m['id'] for m in json.load(open('data/uniques.json', encoding='utf-8'))['monsters'] if not m.get('noTower')}   # タワーに出ない個体（召喚用だけ）は、除く
     except Exception: return set()
 
 

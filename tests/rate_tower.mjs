@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import { analyze } from '../js/core/jan.js';
 import { analyzeAny } from '../js/unique.js';
+import { pickFoeParty } from '../js/towerRules.js';
 import { Rng } from '../js/core/rng.js';
 import { simulate } from '../js/core/battle.js';
 import { startSeries, resolveSeriesTurn } from '../js/core/series.js';
@@ -53,11 +54,14 @@ for (const st of tower.stages) {
   const { bring, fight } = st.rule, ai = st.ai || 1;
   const teams = st.teams.map((jans, idx) => {
     const members = jans.map(memberInfo);
-    const foeTeam = members.slice(0, bring).slice(0, fight);   // ゲームと同じ：持ち込み数まで → 戦う数まで
-    const teamE = foeTeam.reduce((a, m) => a + m.E, 0) / Math.max(1, foeTeam.length);
+    // ゲームと同じ選び方：持ち込み数まで → 固有は必ず出る＋残りはランダムに、戦う数まで（バトルを始めるたびに引き直す）
+    const bringed = members.slice(0, bring), byJan = new Map(bringed.map(m => [m.jan, m]));
+    const draw = () => pickFoeParty(bringed.map(m => m.jan), fight, () => r.next()).map(j => byJan.get(j));
+    let eSum = 0; const EN = 60; for (let i = 0; i < EN; i++) { const f = draw(); eSum += f.reduce((a, m) => a + m.E, 0) / Math.max(1, f.length); }
+    const teamE = eSum / EN;   // 引き直しの平均の強さ
     const pass = {};
-    for (const [name, src] of TIERS) { let w = 0; for (let i = 0; i < SERIES_N; i++) w += series(team(src, fight), foeTeam.map(m => m._p), ai); pass[name] = w / SERIES_N; }
-    return { idx: idx + 1, members: members.map(({ _p, ...m }) => m), fightN: foeTeam.length, teamE, pass };
+    for (const [name, src] of TIERS) { let w = 0; for (let i = 0; i < SERIES_N; i++) w += series(team(src, fight), draw().map(m => m._p), ai); pass[name] = w / SERIES_N; }
+    return { idx: idx + 1, members: members.map(({ _p, ...m }) => m), fightN: Math.min(fight, bringed.length), teamE, pass };
   });
   out.stages.push({ stage: st.stage, bring, fight, ai, teams });
 }

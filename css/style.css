@@ -614,3 +614,13 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .gate-box{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .gate-box h2{margin:0}
 .gate-box p{margin:0}
+
+/* 右上の歯車（かんたん設定） */
+.gear{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:15;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(5,15,25,.62);color:var(--cyan);display:grid;place-items:center;cursor:pointer}
+.gear[hidden]{display:none}
+.gear svg{width:20px;height:20px;fill:currentColor}
+.easy{max-height:88dvh;overflow:auto}
+.easy .opt{padding:8px 2px}
+.easy .opt .sub{margin:6px 0 0;font-size:12px}
+.easy .seg .seg-b{padding:8px 0;font-size:12px;white-space:nowrap;min-width:0}
+.easy .dlg-btns{margin-top:10px}

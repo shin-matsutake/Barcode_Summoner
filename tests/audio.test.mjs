@@ -49,4 +49,9 @@ t('消音：ブラウザなしでも、音を出す・消すを切り替えら�
   A.setSound(true); assert.equal(A.soundOn(), true);
   await A.playSe('se/select'); await A.playAttackSe('mag', 10, 100); A.playBgm('battle');
 });
+t('BGMの音量：小さい側を細かく。1はほぼ無音、100でも、いままでより小さい', () => {
+  assert.equal(A.bgmGainFor(0), 0); assert(A.bgmGainFor(1) < 0.001); assert(A.bgmGainFor(50) < A.bgmGainFor(70));
+  assert(Math.abs(A.bgmGainFor(100) - 0.6) < 1e-9); assert.equal(A.bgmGainFor(999), A.bgmGainFor(100)); assert.equal(A.bgmGainFor('x'), 0);
+});
+
 console.log(`\n${n} tests passed`);

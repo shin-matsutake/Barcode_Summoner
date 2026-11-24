@@ -24,7 +24,7 @@ export function bgmFor(screen, params = {}) {
 }
 
 // ---- ここから下は、ブラウザの中だけで動く ----
-let on = true, volSource = () => ({ bgm: 70, se: 70 }), live = {};
+let on = true, volSource = () => ({ bgm: 50, se: 70 }), live = {};
 export const soundOn = () => on;
 export const setVolumeSource = fn => { volSource = fn; };
 export const setLiveVolume = (k, v) => { live[k] = v; applyBgm(); };   // オプションでスライダーを動かしているあいだ
@@ -60,13 +60,21 @@ export async function playSe(key) {
 export const playAttackSe = (type, dmg, maxHp) => playSe(attackSeKey(type, damageTier(dmg, maxHp)));
 export const playSummonSe = (luckTier, unique) => playSe(summonSeKey(luckTier, unique));
 
-let bgmEl = null, bgmKey = null, bgmWant = null, lastBattle = 0;
+// BGMの音量：スライダーの値（0〜100）→ 実際の大きさ。小さい側を細かく（1＝ほぼ無音）、100でも、いままでの約6割
+export const bgmGainFor = pct => { const x = Math.max(0, Math.min(100, +pct || 0)) / 100; return x * x * 0.6; };
+let bgmEl = null, bgmGain = null, bgmKey = null, bgmWant = null, lastBattle = 0;
 function applyBgm() {
   if (!HAS) return;
-  if (!bgmEl) { bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = 'auto'; }
+  if (!bgmEl) {
+    bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = 'auto';
+    // iPhone（Safari）は、<audio> の volume を無視する。効果音と同じ、音量の部品（GainNode）を通して、音量を効かせる
+    const c = ac();
+    if (c && c.createMediaElementSource) { try { const src = c.createMediaElementSource(bgmEl); bgmGain = c.createGain(); src.connect(bgmGain); bgmGain.connect(c.destination); } catch (e) { bgmGain = null; } }
+  }
   if (!on || !bgmWant || !vol('bgm')) { bgmEl.pause(); return; }
   if (bgmKey !== bgmWant) { bgmKey = bgmWant; bgmEl.src = fileUrl(bgmWant); }
-  bgmEl.volume = vol('bgm');
+  const lv = bgmGainFor(vol('bgm') * 100);
+  if (bgmGain) { bgmEl.volume = 1; bgmGain.gain.value = lv; } else bgmEl.volume = lv;
   if (bgmEl.paused) bgmEl.play().catch(() => {});
 }
 export function stopBgm() { bgmWant = null; applyBgm(); }   // 決着のジングルのあいだなど、BGMを止める（次の画面で、また鳴る）

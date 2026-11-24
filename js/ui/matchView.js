@@ -1,19 +1,19 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261122-1';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261122-1';
-import { enterStage } from './modes.js?v=20261122-1';
-import { preloadMonsters } from './portrait.js?v=20261122-1';
-import { playIntro } from './battleIntro.js?v=20261122-1';
-import { stageOf } from '../data.js?v=20261122-1';
-import { afterBattle, releaseInfo } from '../towerRules.js?v=20261122-1';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261122-1';
-import { analyzeAny } from '../unique.js?v=20261122-1';
-import { beats } from '../core/rules.js?v=20261122-1';
-import { Rng } from '../core/rng.js?v=20261122-1';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261122-1';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261122-1';
-import { chooseSlot } from './ai.js?v=20261122-1';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261122-1';
+import { h, sleep, today } from './dom.js?v=20261124-1';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261124-1';
+import { enterStage } from './modes.js?v=20261124-1';
+import { preloadMonsters } from './portrait.js?v=20261124-1';
+import { playIntro } from './battleIntro.js?v=20261124-1';
+import { stageOf } from '../data.js?v=20261124-1';
+import { afterBattle, releaseInfo } from '../towerRules.js?v=20261124-1';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261124-1';
+import { analyzeAny } from '../unique.js?v=20261124-1';
+import { beats } from '../core/rules.js?v=20261124-1';
+import { Rng } from '../core/rng.js?v=20261124-1';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261124-1';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261124-1';
+import { chooseSlot } from './ai.js?v=20261124-1';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261124-1';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -86,7 +86,7 @@ export function match(root, ctx, params) {
     u.meta.replaceChildren(elemIcon(f.el, 'sm'), h('span', '', `物理耐性 ${pct(f.profile.res.phys)}　魔法耐性 ${pct(f.profile.res.mag)}`));
     const total = s.teams[w].length, remain = total - s.idx[w];
     u.dots.textContent = total > 1 ? '●'.repeat(remain) + '○'.repeat(total - remain) : '';
-    sides[U(w)].replaceChildren(portrait(f.profile.monster, { view: U(w) === 'a' ? 'back' : 'front', fit: { scale: U(w) === 'a' ? BT_SCALE.me : BT_SCALE.foe } }));   // 相手を大きく（広角レンズのように、相手が迫る）。自分の下半分は、メッセージが重なる
+    sides[U(w)].replaceChildren(portrait(f.profile.monster, { view: U(w) === 'a' ? 'back' : 'front', fit: { scale: (U(w) === 'a' ? BT_SCALE.me : BT_SCALE.foe) * sizeScale(f.profile.monster) } }));   // 大きさ（特大〜極小）を掛ける   // 相手を大きく（広角レンズのように、相手が迫る）。自分の下半分は、メッセージが重なる
     setHp(w, f.hp, f);
   }
 
