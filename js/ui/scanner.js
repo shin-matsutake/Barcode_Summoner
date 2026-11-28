@@ -5,8 +5,8 @@
 // どちらも使えない／カメラの許可が出ない／カメラがない、ときは、
 //   ③ 写真を撮って読み取る（カメラアプリを使うので、ほとんどの端末で動く）
 //   ④ 番号を手で入れる
-import { h } from './dom.js?v=20261124-1';
-import { isValidCheckDigit } from '../core/jan.js?v=20261124-1';
+import { h } from './dom.js?v=20261126-2';
+import { isValidCheckDigit } from '../core/jan.js?v=20261126-2';
 
 const ZXING_URLS = [
   'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js',
@@ -104,7 +104,7 @@ const firstJan = texts => texts.map(normalizeScanned).find(Boolean) || null;
 export const AUTO_STOP_MS = 30000;
 // カメラの下に、いつも出すお願い（文面は、ここで変える）
 export const SCAN_NOTICE = 'お願い：お店の商品のバーコードを、買わずに読み取るのは、やめましょう。まわりの人の迷惑にならないよう、気をつけてください。';
-export function cameraPanel({ onJan, onManual }) {
+export function cameraPanel({ onJan, onManual, onStart }) {   // onStart：カメラが実際に動き出したとき（物語の「20秒」の数え始め）
   const el = h('div', 'cam-panel');
   const view = h('div', 'cam-view');
   const video = h('video', 'cam-video');
@@ -176,6 +176,7 @@ export function cameraPanel({ onJan, onManual }) {
     if (decoder instanceof Error) return fail('読み取りの部品を読み込めませんでした。通信を確認するか、「写真で読み取る」・番号の入力を使ってください。');
     say('13桁のバーコードを、わくの中に入れてください');
     document.addEventListener('visibilitychange', onHide); window.addEventListener('pagehide', onHide);
+    if (onStart) onStart();
     autoTimer = setTimeout(() => toIdle('30秒たったので、カメラを止めました。もう一度、タップして起動してください。'), AUTO_STOP_MS);
     timer = setInterval(async () => {
       if (busy || stopped || video.readyState < 2) return;

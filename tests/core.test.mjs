@@ -369,7 +369,7 @@ t('台本：data/story.json の形式（幕ごとに、セリフがあり、話�
     assert(a.id && a.lines.length > 0, a.id);
     const ids = new Set();
     for (const l of a.lines) {
-      assert(l.text || l.note, `${l.id}：セリフもト書きもない`);
+      assert(l.text || l.note || l.event, `${l.id}：セリフもト書きもイベントもない`);
       assert(!ids.has(l.id), `${l.id} が重なっている`); ids.add(l.id);
       assert(!l.who || st.cast[l.who], `${l.id}：話者「${l.who}」が登場人物の一覧にいない`);
       assert(/^[A-Za-z0-9_]+$/.test(l.voice || 'x'), `${l.id}：音声IDに、使えない文字がある`);
@@ -377,8 +377,8 @@ t('台本：data/story.json の形式（幕ごとに、セリフがあり、話�
     }
     if (a.battle) {   // 幕の最後のバトル
       const b = a.battle;
-      for (const k of ['mine', 'foe']) assert(Array.isArray(b[k]) && b[k].length >= 1 && b[k].length <= 5 && b[k].every(j => /^\d{13}$/.test(j)), `${a.id}：battle.${k} は13桁の番号の並び`);
-      assert(b.ai >= 1 && b.ai <= 4, `${a.id}：battle.ai は1〜4`);
+      for (const k of ['mine', 'foe']) assert(Array.isArray(b[k]) && b[k].length >= 1 && b[k].length <= 5 && b[k].every(j => /^\d{13}$/.test(j) || /^M\d{3,6}(@(tower|story|ally))?$/.test(j)), `${a.id}：battle.${k} は、13桁の番号、または固有モンスター（M101@ally など）の並び`);
+      assert(typeof b.ai === 'string' || (b.ai >= 1 && b.ai <= 4), `${a.id}：battle.ai は、1〜4 または性格の名前`);
     }
   }
   for (const [who, c] of Object.entries(st.cast)) assert(c.side === null || c.side === 'L' || c.side === 'R', `${who} の位置`);

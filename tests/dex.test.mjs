@@ -69,4 +69,26 @@ t('保存データ：書き出して読み込んでも同じ。dex のない古�
   store.reset(); assert.deepEqual(store.get().dex, D.emptyDex());
 });
 
+
+t('固有モンスター：図鑑の番号（画像のID）で、1つにまとめて登録する。回数と、コードを覚える', () => {
+  const d = D.emptyDex();
+  assert.equal(D.recordUnique(d, 100, { jan: J(7), date: '2026-11-20' }), true);
+  assert.equal(D.recordUnique(d, 100, { jan: J(7), date: '2026-11-10' }), false);
+  assert.deepEqual(d.unique['100'], { first: '2026-11-10', n: 2, jan: J(7) });
+  for (const id of [99, 0, -1, 1.5, 'x', null, 10000]) assert.equal(D.recordUnique(d, id, { jan: J(1) }), false);
+  assert.deepEqual(Object.keys(d.unique), ['100']);
+  assert.equal(Object.keys(d.seen).length, 0, '000〜099の記録とは、別');
+  assert.equal(D.dexComplete(d, []), false);
+  assert.equal(D.dexCounts(d, []).unique.seen, 1);
+});
+
+t('固有モンスター：保存データの読み込み（おかしな値は捨てる）と、古い保存データ', () => {
+  const d = D.normalizeDex({ unique: { 100: { first: '2026-11-01', n: 3, jan: J(5) }, 50: { n: 1 }, abc: {}, 101: { n: 0, jan: 'x' } } });
+  assert.deepEqual(d.unique, { 100: { first: '2026-11-01', n: 3, jan: J(5) }, 101: { first: '', n: 1, jan: '' } });
+  assert.deepEqual(D.normalizeDex({ seeded: true, seen: {} }).unique, {}, '古い保存データ（uniqueなし）も読める');
+  const e = D.emptyDex();
+  D.seedFrom(e, [{ speciesId: 102, jan: J(9), luck: 1, date: '2026-11-02', unique: true }, { speciesId: 5, jan: J(1), luck: 0.3, date: '2026-11-05' }]);
+  assert.deepEqual([Object.keys(e.unique), Object.keys(e.seen)], [['102'], ['5']]);
+});
+
 console.log(`\n${n} tests passed`);

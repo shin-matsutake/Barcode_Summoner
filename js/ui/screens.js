@@ -1,23 +1,25 @@
-import { h } from './dom.js?v=20261124-1';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261124-1';
-import { portrait } from './portrait.js?v=20261124-1';
-import { analyze } from '../core/jan.js?v=20261124-1';
-import { match } from './matchView.js?v=20261124-1';
-import { select } from './select.js?v=20261124-1';
-import { tower, auto } from './modes.js?v=20261124-1';
-import { hotSetup, hotPlay } from './hotView.js?v=20261124-1';
-import { story } from './storyView.js?v=20261124-1';
-import { summon, detail } from './summon.js?v=20261124-1';
-import { summonFx } from './summonFx.js?v=20261124-1';
-import { dexScreen } from './dexView.js?v=20261124-1';
-import { chipsOfJan } from './quality.js?v=20261124-1';
-import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261124-1';
-import { teamCodeMake } from './teamcodeView.js?v=20261124-1';
-import { battleMenu, simSetup } from './simView.js?v=20261124-1';
-import { pvpLobby, pvpSelect } from './pvpView.js?v=20261124-1';
-import { soundGate } from './soundGate.js?v=20261124-1';
-import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261124-1';
-import { BUILD } from '../version.js?v=20261124-1';
+import { h } from './dom.js?v=20261126-2';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
+import { portrait } from './portrait.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { TOWER_NAME } from '../towerRules.js?v=20261126-2';
+import { match } from './matchView.js?v=20261126-2';
+import { select } from './select.js?v=20261126-2';
+import { tower, auto } from './modes.js?v=20261126-2';
+import { hotSetup, hotPlay } from './hotView.js?v=20261126-2';
+import { story } from './storyView.js?v=20261126-2';
+import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261126-2';
+import { summon, detail } from './summon.js?v=20261126-2';
+import { summonFx } from './summonFx.js?v=20261126-2';
+import { dexScreen } from './dexView.js?v=20261126-2';
+import { chipsOfJan } from './quality.js?v=20261126-2';
+import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261126-2';
+import { teamCodeMake } from './teamcodeView.js?v=20261126-2';
+import { battleMenu, simSetup } from './simView.js?v=20261126-2';
+import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-2';
+import { soundGate } from './soundGate.js?v=20261126-2';
+import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-2';
+import { BUILD } from '../version.js?v=20261126-2';
 
 const TITLE = 'バーコード・サモナー';
 
@@ -56,7 +58,7 @@ function top(root, ctx) {
   const items = [
     ['召喚する', 'summon', 'バーコードで仲間を呼ぶ'],
     ['対戦する', 'battleMenu', '友だち・CPU・2人対戦'],
-    ['CPUタワー', 'tower', `${ctx.data.tower.stages.length}つのステージに挑戦`],
+    [TOWER_NAME, 'tower', 'CPUの待つ塔を登る'],
     ['オートバトル', 'auto', 'CPUどうしの対戦を観戦'],
     ['ストック', 'stock', '召喚した仲間を見る'],
     ['チュートリアル', 'tutorial', '遊び方を学ぶ'],
@@ -91,7 +93,7 @@ function stock(root, ctx) {
     list.append(e);
   }
   for (const it of items) {
-    let p; try { p = analyze(it.jan, ctx.data); } catch (e) { continue; }
+    let p; try { p = analyzeAny(it.jan, ctx.data); } catch (e) { continue; }
     const row = h('button', 'panel row row-btn');
     row.onclick = () => ctx.go('detail', { jan: it.jan });
     row.append(portrait(p.monster, { view: 'icon', cls: 'sm' }));
@@ -104,6 +106,30 @@ function stock(root, ctx) {
   }
   wrap.append(list);
   root.append(wrap);
+}
+
+// プロフィール（名前・立ち絵）。決定ボタンは使わず、変えたらすぐ保存する。立ち絵の絵（images/story/C700_1〜4.png）がなければ、仮の影の絵
+function profilePanel(ctx) {
+  const box = h('div', 'panel opt'), prof = ctx.store.get().profile;
+  box.append(h('div', 'opt-head', ''));
+  box.firstChild.append(h('span', '', 'プロフィール'));
+  const input = h('input', 'name-input'); input.type = 'text'; input.value = prof.name; input.placeholder = DEFAULT_NAME; input.maxLength = 40;
+  input.autocomplete = 'off'; input.setAttribute('aria-label', '名前');
+  input.oninput = () => { const v = [...input.value].slice(0, NAME_MAX).join(''); if (v !== input.value) input.value = v; };
+  input.onchange = () => { const n = normName(input.value); input.value = n; if (n !== ctx.store.get().profile.name) { ctx.store.update(s => { s.profile.name = n; }); toast('名前を変えました'); } };
+  input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+  const pics = h('div', 'prof-pics');
+  const paint = () => pics.querySelectorAll('.prof-pic').forEach((b, k) => { const on = ctx.store.get().profile.portrait === k + 1; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  for (let n = 1; n <= PORTRAITS; n++) {
+    const b = h('button', 'prof-pic'); b.type = 'button'; b.setAttribute('aria-label', `立ち絵 ${n}`);
+    const ph = h('div', 'ph'); ph.append(h('i'), h('b')); b.append(ph, h('span', 'no', String(n)));
+    const im = new Image(); im.alt = ''; im.onload = () => b.append(im); im.src = portraitUrl(n);   // 絵があるときだけ、影の絵の上に重ねる
+    b.onclick = () => { ctx.store.update(s => { s.profile.portrait = n; }); paint(); };
+    pics.append(b);
+  }
+  box.append(h('p', 'sub', '名前'), input, h('p', 'sub', '立ち絵'), pics, h('p', 'sub', `名前は${NAME_MAX}文字まで。空欄のときは「${DEFAULT_NAME}」です。物語の中でも、名前を入力する場面があります。`));
+  paint();
+  return box;
 }
 
 function options(root, ctx) {
@@ -153,7 +179,7 @@ function options(root, ctx) {
     sseg.append(b);
   });
   snd.append(sseg, h('p', 'sub', 'アプリを開くたびに、最初の画面で選びます'));
-  body.append(snd, slider('BGM音量', 'bgm', '動かしているあいだ、音量がすぐ変わります'), slider('効果音の音量', 'se', 'スライダーを離すと、選択音が鳴ります'));
+  body.append(profilePanel(ctx), snd, slider('BGM音量', 'bgm', '動かしているあいだ、音量がすぐ変わります'), slider('効果音の音量', 'se', 'スライダーを離すと、選択音が鳴ります'));
 
   const tempo = h('div', 'panel opt');
   tempo.append(h('div', 'opt-head', ''));
@@ -218,7 +244,7 @@ function tutorial(root, ctx) {
   for (let n = 0; n < TOTAL; n++) {
     const a = acts[n], seen = a && done.includes(a.id);
     const b = h('button', 'panel stage' + (a ? '' : ' locked') + (seen ? ' done' : '')), info = h('div', 'info');
-    info.append(h('div', 'name', a ? (a.title || names[n]) : names[n]), h('div', 'sub', a ? `${a.lines.length}ページ` : 'まだ準備中です'));
+    info.append(h('div', 'name', a ? (a.title || names[n]) : names[n]), h('div', 'sub', a ? `${a.lines.filter(l => !l.event).length}ページ` : 'まだ準備中です'));
     b.append(info, h('span', 'st-tag', a ? (seen ? '見た' : 'はじめる') : '準備中'));
     b.disabled = !a;
     if (a) b.onclick = () => ctx.go('story', { act: a.id });

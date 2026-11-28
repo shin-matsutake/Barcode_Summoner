@@ -1,16 +1,17 @@
 // クイックバトル：1台のスマホで、2人で対戦する（端末を渡しながら、選ぶ）
 //   ルール設定 → 1人目：持ち込み・作戦 → 渡す → 2人目：持ち込み・作戦 → 渡す → 1人目：出撃メンバー → 渡す → 2人目：出撃メンバー → オートバトル
 //   作戦＝CPUの考え方（威力重視・ダメージ予想など）。バトルは、2人の作戦で、自動で進む
-import { h, today } from './dom.js?v=20261124-1';
-import { dialog, confirmDialog } from './dialog.js?v=20261124-1';
-import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261124-1';
-import { analyze } from '../core/jan.js?v=20261124-1';
-import { createFighter } from '../core/battle.js?v=20261124-1';
-import { pickMonster } from './picker.js?v=20261124-1';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261124-1';
-import { AI_LABELS } from './ai.js?v=20261124-1';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261124-1';
-import { ruleLabel } from '../net/session.js?v=20261124-1';
+import { h, today } from './dom.js?v=20261126-2';
+import { dialog, confirmDialog } from './dialog.js?v=20261126-2';
+import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { createFighter } from '../core/battle.js?v=20261126-2';
+import { pickMonster } from './picker.js?v=20261126-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
+import { DEFAULT_AI } from './ai.js?v=20261126-2';
+import { aiPicker } from './aiPicker.js?v=20261126-2';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261126-2';
+import { ruleLabel } from '../net/session.js?v=20261126-2';
 
 const bar = (title, onBack, sub) => {
   const b = h('header', 'bar'), back = h('button', 'btn small', '戻る'); back.onclick = onBack;
@@ -35,7 +36,7 @@ export function hotSetup(root, ctx) {
 // ---- 選出（交代で） ----
 export function hotPlay(root, ctx) {
   const rule = ctx.session.hotRule || { bring: 3, fight: 3, summon: 'live' }, { bring, fight } = rule, live = rule.summon === 'live';
-  const pools = [Array(bring).fill(null), Array(bring).fill(null)], parties = [[], []], ai = [2, 2];
+  const pools = [Array(bring).fill(null), Array(bring).fill(null)], parties = [[], []], ai = [DEFAULT_AI, DEFAULT_AI];
   const steps = [{ k: 'pool', p: 0 }, { k: 'hand', to: 1 }, { k: 'pool', p: 1 }, { k: 'hand', to: 0 }, { k: 'party', p: 0 }, { k: 'hand', to: 1 }, { k: 'party', p: 1 }];
   let at = 0, sel = -1;
   const stockOf = jan => ctx.store.get().stock.find(x => x.jan === jan);
@@ -48,7 +49,7 @@ export function hotPlay(root, ctx) {
     if (!r) return;
     const item = { jan: r.jan };
     if (!live && !stockOf(r.jan)) {
-      const pr = analyze(r.jan, ctx.data), f = createFighter(pr);
+      const pr = analyzeAny(r.jan, ctx.data), f = createFighter(pr);
       const c = await dialog({ title: '召喚！', text: `${pr.monster.name}（${EL[pr.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}`,
         buttons: [{ label: 'やめる', value: 'x' }, { label: 'この子で戦う', value: 'once' }, { label: '仲間に加えて戦う', value: 'save', primary: true }] });
       if (c !== 'once' && c !== 'save') return;
@@ -57,7 +58,7 @@ export function hotPlay(root, ctx) {
     pools[p][i] = item; sel = i; draw();
   }
   const detail = it => {
-    const pr = analyze(it.jan, ctx.data), f = createFighter(pr), box = h('div', 'panel sel-detail'), head = h('div', 'sd-head'), t = h('div', 'info');
+    const pr = analyzeAny(it.jan, ctx.data), f = createFighter(pr), box = h('div', 'panel sel-detail'), head = h('div', 'sd-head'), t = h('div', 'info');
     head.append(portrait(pr.monster, { view: 'icon', cls: 'sm' }));
     t.append(h('div', 'name', pr.monster.name), h('div', 'sub', `${EL[pr.monster.el].ja}属性`));
     head.append(t, elemIcon(pr.monster.el));
@@ -69,7 +70,7 @@ export function hotPlay(root, ctx) {
     list.forEach((it, i) => {
       const c = h('button', 'pcard' + (i === sel && onTap ? ' on' : '') + (party && party.includes(i) ? ' in' : ''));
       if (it) {
-        const pr = analyze(it.jan, ctx.data);
+        const pr = analyzeAny(it.jan, ctx.data);
         c.append(portrait(pr.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', pr.monster.name), elemIcon(pr.monster.el, 'sm'));
         if (party && party.includes(i)) c.append(h('span', 'ord', String(party.indexOf(i) + 1)));
       } else { c.classList.add('empty'); c.append(h('div', 'plus', '＋'), h('div', 'pn', '選ぶ')); }
@@ -111,12 +112,10 @@ export function hotPlay(root, ctx) {
         rep.onclick = () => choose(p, sel); del.onclick = () => { pools[p][sel] = null; sel = -1; draw(); };
         row.append(rep, del); body.append(row);
       }
-      const aip = h('div', 'panel sel-sec'); aip.append(h('div', 'sec-l', '作戦（CPUの考え方）'));
-      const seg = h('div', 'seg');
-      AI_LABELS.forEach((l, i) => { const b = h('button', 'seg-b' + (ai[p] === i + 1 ? ' on' : ''), l); b.onclick = () => { ai[p] = i + 1; seg.querySelectorAll('.seg-b').forEach(x => x.classList.toggle('on', x === b)); }; seg.append(b); });
-      aip.append(seg, h('p', 'sub', 'バトルは、この作戦で、自動で進みます。')); body.append(aip);
+      const aip = aiPicker(() => ai[p], v => { ai[p] = v; }, '作戦（CPUの性格）');
+      aip.append(h('p', 'sub', 'バトルは、この作戦で、自動で進みます。')); body.append(aip);
       go.textContent = filled === bring ? '決定' : `あと${bring - filled}体、選んでください`; go.disabled = filled !== bring; go.onclick = next;
-      preloadMonsters(pools[p].filter(Boolean).map(it => analyze(it.jan, ctx.data).monster));
+      preloadMonsters(pools[p].filter(Boolean).map(it => analyzeAny(it.jan, ctx.data).monster));
     } else {
       const opp = h('div', 'panel sel-sec');
       opp.append(h('div', 'sec-l', `${2 - p}人目の持ち込み（名前と属性だけ公開）`), cards(pools[1 - p], null));

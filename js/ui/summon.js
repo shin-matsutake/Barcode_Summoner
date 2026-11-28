@@ -1,13 +1,15 @@
 // 召喚（番号の入力）・召喚の演出・モンスターの詳細（確認／ニックネーム）
-import { h } from './dom.js?v=20261124-1';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261124-1';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261124-1';
-import { analyze, isValidCheckDigit } from '../core/jan.js?v=20261124-1';
-import { createFighter } from '../core/battle.js?v=20261124-1';
-import { inRoster } from './roster.js?v=20261124-1';
-import { findJan } from './summonFx.js?v=20261124-1';
-import { chipsOfJan } from './quality.js?v=20261124-1';
-import { cameraPanel } from './scanner.js?v=20261124-1';
+import { h } from './dom.js?v=20261126-2';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
+import { isValidCheckDigit } from '../core/jan.js?v=20261126-2';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-2';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261126-2';
+import { createFighter } from '../core/battle.js?v=20261126-2';
+import { inRoster } from './roster.js?v=20261126-2';
+import { findJan } from './summonFx.js?v=20261126-2';
+import { chipsOfJan } from './quality.js?v=20261126-2';
+import { cameraPanel } from './scanner.js?v=20261126-2';
 
 const KIND = ['技A', '技B', '固有'];
 const TYPE = { phys: '物理', mag: '魔法' };
@@ -22,16 +24,24 @@ export function randomJan() { // テスト用：チェックデジットが正�
 }
 
 // ---- 召喚する（最初はカメラ。「番号を入力する」で手入力） ----
-export function summon(root, ctx) {
-  let mode = 'camera', cam = null;
+// params.story：物語（二幕）の途中で開いたとき { act, i（召喚の行）, failAt（失敗の台詞の印の行）, okAt（成功の印の行） }
+//   失敗：カメラで読み取りを始めて20秒たっても読み取れない／正しくない番号（13桁目の確認用の数字が合わない）を入れた → 物語に戻って、失敗の台詞のあと、もう一度ここへ
+//   成功：召喚の演出→詳細で、「仲間に加える」か「魔界に戻す」を選んだあと、物語に戻る（成功の印の次から）
+export const STORY_SCAN_MS = 20000;
+export function summon(root, ctx, params = {}) {
+  const story = params.story || null;
+  let mode = params.prefill ? 'number' : 'camera', cam = null, scanTimer = 0;   // prefill：図鑑の「もう一度召喚する」から。番号を入れた状態で開く
   const wrap = h('div', 'page');
   root.append(wrap);
-  const stopCam = () => { if (cam) { cam.stop(); cam = null; } };
+  const stopCam = () => { clearTimeout(scanTimer); if (cam) { cam.stop(); cam = null; } };
+  // 物語の途中で、失敗の条件になったとき：物語に戻る（失敗の台詞がなければ、false＝いつもの案内を出す）
+  const storyFail = () => { if (!story || story.failAt == null) return false; stopCam(); ctx.go('story', { act: story.act, resume: story.failAt + 1, retryRow: story.i }); return true; };
 
   // 13桁が決まったあと：召喚済みなら詳細へ、はじめてなら演出へ
-  const open = jan => {
-    if (inStock(ctx, jan)) { toast('この番号はすでに召喚済みです'); ctx.go('detail', { jan }); return; }
-    ctx.go('summonFx', { jan });
+  const open = async jan => {
+    if (inStock(ctx, jan)) { toast('この番号はすでに召喚済みです'); ctx.go('detail', { jan, story }); return; }
+    if (!(await confirmEarlySummon(ctx, jan))) return;   // 固有モンスターで、まだ早いとき：確認
+    ctx.go('summonFx', { jan, story });
   };
 
   function numberBox() {
@@ -49,7 +59,7 @@ export function summon(root, ctx) {
     const submit = async () => {
       const jan = input.value;
       if (jan.length !== 13) return;
-      if (!isValidCheckDigit(jan)) { await dialog({ title: '番号を確認してください', text: '13桁目の確認用の数字が合いません。打ち間違いがないか、もう一度見直してください。' }); return; }
+      if (!isValidCheckDigit(jan) && !isUniqueAllyCode(jan, ctx.data)) { if (storyFail()) return; await dialog({ title: '番号を確認してください', text: '13桁目の確認用の数字が合いません。打ち間違いがないか、もう一度見直してください。' }); return; }
       open(jan);
     };
     go.onclick = submit;
@@ -58,6 +68,7 @@ export function summon(root, ctx) {
     const test = h('button', 'btn small', 'テスト用：ランダムな番号を入れる');
     test.onclick = () => { input.value = randomJan(); input.oninput(); };
     box.append(input, count, go, camBtn, test);
+    if (params.prefill) { input.value = params.prefill; input.oninput(); }
     setTimeout(() => input.focus(), 50);
     return box;
   }
@@ -87,14 +98,14 @@ export function summon(root, ctx) {
   function draw() {
     stopCam();
     const bar = h('header', 'bar');
-    const back = h('button', 'btn small', '戻る'); back.onclick = () => ctx.go('top');
+    const back = h('button', 'btn small', '戻る'); back.onclick = () => ctx.go(story ? 'tutorial' : 'top');
     bar.append(back, h('h1', '', '召喚する'));
     wrap.replaceChildren(bar);
     const body = h('div', 'list detail-body');
     if (mode === 'camera') {
       const box = h('div', 'panel summon-box');
       box.append(h('p', 'big', 'バーコードを読み取る'), h('p', 'sub', '商品のバーコード（13桁）を、カメラに映してください。'));
-      cam = cameraPanel({ onJan: open, onManual: () => { mode = 'number'; draw(); } });
+      cam = cameraPanel({ onJan: open, onManual: () => { mode = 'number'; draw(); }, onStart: () => { if (story) { clearTimeout(scanTimer); scanTimer = setTimeout(storyFail, STORY_SCAN_MS); } } });   // 物語の途中：カメラが動き出してから、20秒たっても読み取れなければ、失敗
       box.append(cam.el);
       body.append(box);
     } else {
@@ -107,14 +118,15 @@ export function summon(root, ctx) {
 }
 
 // ---- モンスターの詳細（召喚直後の確認と、ストックからの表示を兼ねる） ----
-export function detail(root, ctx, { jan, isNew = false }) {
-  const p = analyze(jan, ctx.data), f = createFighter(p);
+export function detail(root, ctx, { jan, isNew = false, story = null }) {
+  const leave = fallback => (story ? ctx.go('story', { act: story.act, resume: (story.okAt ?? story.i) + 1 }) : ctx.go(fallback));   // 物語の途中なら、物語へ戻る
+  const p = analyzeAny(jan, ctx.data), f = createFighter(p);
   const saved = inStock(ctx, jan);
   const wrap = h('div', 'page detail');
   const bar = h('header', 'bar');
   if (!isNew) {
     const back = h('button', 'btn small', '戻る');
-    back.onclick = () => ctx.go('stock');
+    back.onclick = () => leave('stock');
     bar.append(back);
   }
   bar.append(h('h1', '', isNew ? '召喚した仲間' : 'ストックの仲間'));
@@ -157,7 +169,7 @@ export function detail(root, ctx, { jan, isNew = false }) {
       if (it) it.nick = n; else s.stock.push({ jan, nick: n, date: today() });
     });
     toast(isNew ? '仲間に加えました' : '保存しました');
-    ctx.go('stock');
+    leave('stock');
   };
   foot.append(save);
   const del = h('button', 'btn small danger', '魔界に戻す');
@@ -166,7 +178,7 @@ export function detail(root, ctx, { jan, isNew = false }) {
     if (!isNew && inRoster(ctx, jan)) { await dialog({ title: '戻せません', text: 'この仲間は、タワーの仲間です。\n先に、タワーの仲間の一覧で魔界に戻してから、ストックから消してください。' }); return; }
     if (!(await confirmDialog(msg, '魔界に戻す', 'やめる'))) return;
     if (!isNew) ctx.store.update(s => { s.stock = s.stock.filter(x => x.jan !== jan); s.fav = s.fav.filter(x => x !== jan); });
-    toast('魔界に戻しました'); ctx.go(isNew ? 'summon' : 'stock');
+    toast('魔界に戻しました'); story ? leave('stock') : ctx.go(isNew ? 'summon' : 'stock');
   };
   foot.append(del);
   wrap.append(bar, body, foot);

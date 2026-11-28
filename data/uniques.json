@@ -33,7 +33,7 @@
     85
    ],
    "stats": {
-    "hp": 3100,
+    "hp": 4200,
     "atk": 310,
     "mat": 310,
     "spd": 205
@@ -49,7 +49,7 @@
     ],
     "power": 40,
     "stats": {
-     "hp": 3100,
+     "hp": 4200,
      "atk": 310,
      "mat": 310,
      "spd": 205
@@ -69,7 +69,7 @@
     ],
     "power": 40,
     "stats": {
-     "hp": 3100,
+     "hp": 4200,
      "atk": 310,
      "mat": 310,
      "spd": 205
@@ -1770,6 +1770,121 @@
     }
    },
    "codeHash": "405c195a6c1355912f5422bc74f74748e54ebf90b4e9c3aadc9c3f28e4b5eedb"
+  },
+  {
+   "id": 121,
+   "name": "リングカーバンクル",
+   "el": "light",
+   "imageId": 121,
+   "unique": {
+    "name": "神域・大秘宝結界",
+    "el": "light",
+    "type": "mag",
+    "power": 20,
+    "effects": [
+     {
+      "op": "forceFirst"
+     },
+     {
+      "op": "nullifyFoe"
+     },
+     {
+      "op": "copyFoe"
+     }
+    ],
+    "text": "必ず先攻になる\n相手の攻撃を無効化し、無効化した攻撃を、反動や追加効果もふくめて、コピーして追加で使う"
+   },
+   "skills": [
+    {
+     "name": "テンタクル・テンペスト",
+     "el": "water",
+     "type": "mag",
+     "power": 100,
+     "effects": [
+      {
+       "op": "extra",
+       "type": "phys",
+       "power": 80,
+       "el": "water"
+      },
+      {
+       "op": "extra",
+       "type": "phys",
+       "power": 80,
+       "el": "wind"
+      },
+      {
+       "op": "extra",
+       "type": "phys",
+       "power": 80,
+       "el": "dark",
+       "cond": "afterFoeHpHigher"
+      }
+     ],
+     "text": "相手に水属性威力80の追加物理攻撃と風属性威力80の追加物理攻撃\n攻撃後、相手のHPが自分より多ければ、さらに威力80の闇属性追加物理攻撃"
+    },
+    78
+   ],
+   "stats": {
+    "hp": 5650,
+    "atk": 450,
+    "mat": 450,
+    "spd": 445
+   },
+   "res": {
+    "phys": 0.3,
+    "mag": 0.3
+   },
+   "story": null,
+   "desc": "",
+   "image": "images/monsters/M121_F.png",
+   "size": "中",
+   "noTower": true,
+   "ally": {
+    "skills": [
+     {
+      "name": "テンタクル・テンペスト",
+      "el": "water",
+      "type": "mag",
+      "power": 100,
+      "effects": [
+       {
+        "op": "extra",
+        "type": "phys",
+        "power": 80,
+        "el": "water"
+       },
+       {
+        "op": "extra",
+        "type": "phys",
+        "power": 80,
+        "el": "wind"
+       },
+       {
+        "op": "extra",
+        "type": "phys",
+        "power": 80,
+        "el": "dark",
+        "cond": "afterFoeHpHigher"
+       }
+      ],
+      "text": "相手に水属性威力80の追加物理攻撃と風属性威力80の追加物理攻撃\n攻撃後、相手のHPが自分より多ければ、さらに威力80の闇属性追加物理攻撃"
+     },
+     78
+    ],
+    "power": 20,
+    "stats": {
+     "hp": 5650,
+     "atk": 450,
+     "mat": 450,
+     "spd": 445
+    },
+    "res": {
+     "phys": 0.3,
+     "mag": 0.3
+    }
+   },
+   "codeHash": "2cff46968cb84f5b515ba9d649a233a71159ccddfc731a8c69a78a288096b761"
   },
   {
    "id": 915,

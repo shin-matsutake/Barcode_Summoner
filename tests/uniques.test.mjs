@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Rng } from '../js/core/rng.js';
 import { analyze } from '../js/core/jan.js';
-import { analyzeAny, isUniqueCode, uniqueByCode, codeHash } from '../js/unique.js';
+import { analyzeAny, isUniqueCode, uniqueByCode, codeHash, isUniqueAllyCode, uniqueEntryByCode } from '../js/unique.js';
+import { needsEarlyWarning } from '../js/ui/uniqueWarn.js';
+import { fxLevel } from '../js/ui/summonFx.js';
+import { recordUnique, emptyDex } from '../js/dex.js';
 import { sha256Hex } from '../js/sha256.js';
 import { sizeScale, SIZE_SCALE } from '../js/ui/portrait.js';
 import { isValidCheckDigit } from '../js/core/jan.js';
@@ -18,8 +21,9 @@ const sk = (el, type, power, effects = [], name = el + type + power) => ({ name,
 const slots3 = (a, b, c) => [{ slot: 0, kind: 'A', ...a }, { slot: 1, kind: 'B', ...b }, { slot: 2, kind: 'U', ...c }];
 const prof = (el, st, slots, res = {}) => ({ monster: { name: el, el }, stats: { hp: 5000, atk: 300, mat: 300, spd: 100, ...st }, res: { phys: 0, mag: 0, ...res }, slots: slots3(...slots) });
 const uOf = name => U.find(m => m.unique.name === name);
+const skillOf = e => (typeof e === 'number' ? data.skills[e] : e);   // 技A・技B：技一覧の番号、または、他の固有モンスターの固有技（定義が入っている）
 const uProf = (m, over = {}) => ({ monster: { name: m.name, el: m.el }, stats: { ...m.stats, ...over }, res: { ...m.res },
-  slots: slots3(data.skills[m.skills[0]], data.skills[m.skills[1]], m.unique) });
+  slots: slots3(skillOf(m.skills[0]), skillOf(m.skills[1]), m.unique) });
 const fight = (pa, pb) => newBattle(createFighter(pa), createFighter(pb));
 const turn = (st, a, b) => resolveTurn(st, a, b, new Rng(1));
 const hits = (ev, who) => ev.filter(e => e.t === 'hit' && e.who === who);
@@ -27,11 +31,11 @@ const filler = sk('earth', 'phys', 10, [], 'ざこ');
 // 属性の有利・不利が起きない、相手の属性（管理表で、固有技の属性を変えても、テストが崩れないように）
 const neutralEl = el => ['fire', 'wind', 'earth', 'water', 'light', 'dark'].find(e => e !== el && !beats(e, el) && !beats(el, e) && !(['light', 'dark'].includes(e) && ['light', 'dark'].includes(el)));
 
-t('固有モンスター：24体、番号の重複なし、No100は入っていない', () => {
-  assert.equal(U.length, 24);
-  assert.equal(new Set(U.map(m => m.id)).size, 24);
-  assert(!U.some(m => m.id === 121));            // リングカーバンクル（121）は、固有技のデータができるまで、入れない
-  for (const m of U) { assert(m.skills.length === 2 && m.skills.every(i => data.skills[i])); assert(m.unique.effects.length > 0); }
+t('固有モンスター：25体、番号の重複なし。リングカーバンクル（121）は、召喚用だけ', () => {
+  assert.equal(U.length, 25);
+  assert.equal(new Set(U.map(m => m.id)).size, 25);
+  const ring = U.find(m => m.id === 121); assert(ring && ring.noTower && ring.ally && ring.codeHash);
+  for (const m of U) { assert(m.skills.length === 2 && m.skills.every(e => (typeof e === 'number' ? data.skills[e] : e.effects && e.name))); assert(m.unique.effects.length > 0); }
 });
 t('固有技の効果の部品は、すべて、コアが知っているもの', () => {
   const src = fs.readFileSync('js/core/battle.js', 'utf8'), bad = [];
@@ -235,7 +239,7 @@ t('大きさ：全モンスターに、特大〜極小のどれか（空欄は�
 });
 t('固有ID：図鑑のID（100〜121）。同じ個体の別の姿は、画像IDが共通で、IDとステータスが別', () => {
   const idmap = JSON.parse(fs.readFileSync('data/unique_id_map.json'));
-  assert.equal(Object.keys(idmap).length, 24); assert.equal(new Set(Object.values(idmap)).size, 24);
+  assert.equal(Object.keys(idmap).length, 24); assert.equal(new Set(Object.values(idmap)).size, 24);   // 旧ID→新ID（旧にあった24体）。121 は、新しく足した個体
   for (const m of U) assert(m.id >= 100 && m.id <= 121 || [915, 916, 917].includes(m.id), `${m.name} のID ${m.id}`);
   assert.equal(idmap[901], 103); assert.equal(idmap[903], 102); assert.equal(idmap[107], 100); assert.equal(idmap[914], 120);   // 名前を基準にした対応
 });
@@ -249,7 +253,7 @@ t('召喚用の枠：ally と13桁コードの両方が入った個体だけ、1
   assert.equal(analyzeAny('M104', d2).stats.hp, base.stats.hp);                          // タワーの敵は、タワー参加時のステータスのまま
   assert.equal(uniqueByCode(code, data), null);                                           // コードが空欄の間は、召喚できない
   assert.deepEqual(analyzeAny('4006381333931', d2).stats, analyze('4006381333931', d2).stats);   // ふつうのバーコードは、いままでどおり
-  assert.equal(U.filter(x => x.ally).length, 21);                                          // 召喚用のステータスがある＝召喚できる個体
+  assert.equal(U.filter(x => x.ally).length, 22);                                          // 召喚用のステータスがある＝召喚できる個体
   assert(U.filter(x => x.ally).every(x => x.codeHash));                                    // 召喚できる個体には、コードがある
 });
 t('13桁コード：データには、ハッシュ値だけ。コードそのものは、入っていない', () => {
@@ -258,8 +262,8 @@ t('13桁コード：データには、ハッシュ値だけ。コードそのも
   const raw = fs.readFileSync('data/uniques.json', 'utf8');
   assert(!/"\d{13}"/.test(raw), 'uniques.json に、13桁のコード（文字列）が入っている');   // 0.333… のような小数は、数えない
   assert(!raw.includes('"code"'));
-  assert.equal(U.filter(x => x.codeHash).length, 21);                                     // 図鑑の本体21体に、コードがある（リングカーバンクルは、固有技のデータができてから）
-  assert.equal(new Set(U.map(x => x.codeHash).filter(Boolean)).size, 21);                 // 重複なし
+  assert.equal(U.filter(x => x.codeHash).length, 22);                                     // 図鑑の本体21体に、コードがある（リングカーバンクルは、固有技のデータができてから）
+  assert.equal(new Set(U.map(x => x.codeHash).filter(Boolean)).size, 22);                 // 重複なし
   assert(U.filter(x => x.imageId !== x.id).every(x => !x.codeHash));                       // 別の姿（915〜917）には、コードがない
 });
 
@@ -294,5 +298,63 @@ t('タワー：敵の人数は、いつも、階層のルールの「戦う数�
   for (const n of [1, 2, 3, 4, 5]) assert.equal(pickFoeParty(five, n).length, n);
   assert.equal(pickFoeParty(['a', 'M101', 'M102', 'M103', 'M104'], 3).length, 3);
 });
+
+t('他の固有モンスターの固有技を、技A・技Bに使える（リングカーバンクルの技Aは、クラーケンの固有技）', () => {
+  const ring = U.find(m => m.id === 121), kraken = U.find(x => x.unique.name === 'テンタクル・テンペスト');
+  assert(ring.ally.skills.some(e => e && e.name === 'テンタクル・テンペスト'));
+  const d2 = { ...data, uniques: U }; const key = 8033579938685 + '';
+  const p = analyzeAny(key, d2);
+  assert.equal(p.uniqueId, 121); assert.equal(p.scene, 'ally'); assert.equal(p.stats.hp, 5650);
+  assert.equal(p.slots[0].name, 'テンタクル・テンペスト'); assert.deepEqual(p.slots[0].effects, kraken.unique.effects); assert.equal(p.slots[0].power, kraken.unique.power);   // 効果は、持ち主と同じ
+  assert.equal(p.slots[2].name, '神域・大秘宝結界'); assert.equal(p.slots[2].power, 20);
+  assert.throws(() => analyzeAny('M121', d2));                                              // タワーには、出られない
+  // 実際に戦える（固有技を技Aに持つ個体）
+  const r = new Rng(5), foe = analyze(Array.from({ length: 13 }, () => r.int(10)).join(''), data);
+  const st = simulate(foe, p, r); assert(st.over && Number.isFinite(st.a.hp) && Number.isFinite(st.b.hp));
+});
+
+// ---- 召喚の画面を、固有コードにつなぐ ----
+{
+  const base = U.find(x => x.id === 104), body = '490123456789';
+  const sum = [...body].reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0), good = (10 - sum % 10) % 10;
+  const code = body + ((good + 1) % 10);   // 固有コードは、13桁目の確認用の数字が合わない番号（本物の商品には、ありえない）
+  const mk = extra => ({ ...data, uniques: U.map(x => x.id === 104 ? { ...base, codeHash: codeHash(code), ally: { skills: base.skills, power: base.unique.power, stats: { hp: 1111, atk: 22, mat: 33, spd: 44 }, res: { phys: 0.1, mag: 0.2 } }, ...extra } : x) });
+  t('固有コード：確認用の数字が合わなくても、22種のコードだけは通る。ほかの番号は、いままでどおり弾く', () => {
+    const d2 = mk({});
+    assert(!isValidCheckDigit(code), '試験用のコードは、確認用の数字が合わない');
+    assert.equal(isUniqueAllyCode(code, d2), true);
+    assert.equal(isUniqueAllyCode(body + good, d2), false, '確認用の数字だけ合う別の番号は、固有コードではない');
+    assert.equal(isUniqueAllyCode('4006381333931', d2), false);
+    assert.equal(isUniqueAllyCode(code, data), false, 'コードが空欄の間は、通さない');
+    assert.equal(uniqueEntryByCode(code, d2).id, 104);
+    assert.equal(isUniqueAllyCode('abc', d2), false);
+  });
+  t('固有コード：ストック・選出・対戦などで読む番号の読み方（analyzeAny）が、固有モンスターを返す', () => {
+    const p = analyzeAny(code, mk({}));
+    assert(p.isUnique && p.isAlly && p.stats.hp === 1111);
+    assert.equal(p.speciesId, base.imageId ?? base.id);
+  });
+  t('固有コード：演出は、運「最高」・格3重。図鑑には、画像のIDで1つにまとめて登録する', () => {
+    const lv = fxLevel(code, mk({}));
+    assert.deepEqual([lv.unique, lv.tier, lv.rings, lv.shatter, lv.luck], [true, 3, 3, false, 1]);
+    assert(lv.id >= 100);
+    const ord = fxLevel('4006381333931', data); assert(!ord.unique && ord.id < 100, 'ふつうの番号は、いままでどおり');
+    const d = emptyDex();
+    assert.equal(recordUnique(d, lv.id, { jan: code, date: '2026-11-25' }), true);
+    assert.equal(recordUnique(d, lv.id, { jan: code, date: '2026-11-26' }), false);
+    assert.deepEqual(Object.keys(d.unique), [String(lv.id)]);
+  });
+  t('召喚前の確認：警告する階に届いていないときだけ。空欄・0・ふつうの番号は、確認なし', () => {
+    const d2 = mk({ warnFloor: 25 });
+    assert.equal(needsEarlyWarning(code, d2, 0), true);
+    assert.equal(needsEarlyWarning(code, d2, 24), true);
+    assert.equal(needsEarlyWarning(code, d2, 25), false);
+    assert.equal(needsEarlyWarning(code, d2, 30), false);
+    assert.equal(needsEarlyWarning(code, mk({}), 0), false, '空欄は確認なし');
+    assert.equal(needsEarlyWarning(code, mk({ warnFloor: 0 }), 0), false, '0は確認なし');
+    assert.equal(needsEarlyWarning('4006381333931', d2, 0), false, 'ふつうの番号は確認なし');
+    assert.equal(needsEarlyWarning(code, d2, undefined), true, 'タワーの記録がなくても、落ちない');
+  });
+}
 
 console.log(`${n} tests passed`);

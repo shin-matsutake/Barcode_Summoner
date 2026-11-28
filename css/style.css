@@ -1,7 +1,7 @@
 :root{
   --ink:#06101c; --deep:#0a2036; --panel:#0d2a45; --panel2:#143c5f; --line:#2a7aa3;
   --cyan:#62e6ff; --amber:#ffc247; --red:#ff5a4f; --green:#3ddc84;
-  --text:#e6f6ff; --sub:#8fb7cc; --safe-y:2.5dvh;
+  --text:#e6f6ff; --sub:#8fb7cc; --safe-y:2.5dvh; --top-pad:calc(env(safe-area-inset-top,0px) + var(--safe-y));   /* 画面の上の余白（歯車も、同じ高さに置く） */
   --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -12,7 +12,7 @@ button{font-family:inherit;color:inherit}
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90'%3E%3Cpath d='M26 0L52 15V45L26 60L0 45V15Z M26 60V90' fill='none' stroke='%2362e6ff' stroke-opacity='.13'/%3E%3C/svg%3E"),
     radial-gradient(120% 60% at 50% 100%,#0e3556 0,transparent 70%),var(--ink);}
 #screen{position:absolute;inset:0;display:flex;flex-direction:column;
-  padding:calc(env(safe-area-inset-top) + var(--safe-y)) 12px calc(env(safe-area-inset-bottom) + var(--safe-y));overflow:hidden auto}
+  padding:var(--top-pad) 12px calc(env(safe-area-inset-bottom) + var(--safe-y));overflow:hidden auto}
 .sub{color:var(--sub);font-size:12px;margin:0}
 .ver{color:var(--sub);font-size:11px;text-align:center;margin:8px 0 0}
 .warn{color:var(--amber)}
@@ -47,7 +47,7 @@ button{font-family:inherit;color:inherit}
 .demo-btn{border-style:dashed;color:var(--sub)}
 
 /* 一覧・オプション */
-.bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-right:44px}   /* 右は、歯車の場所 */
 .bar h1{margin:0;font-size:18px}
 .page{display:flex;flex-direction:column;flex:1;min-height:0}
 .list{display:flex;flex-direction:column;gap:10px;overflow:auto;padding-bottom:8px}
@@ -85,7 +85,7 @@ input:checked+.sw::after{transform:translateX(20px);background:#06263d}
 
 /* バトル */
 .bt{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
-.bt-top{display:flex;align-items:center;justify-content:space-between}
+.bt-top{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-right:44px}   /* 見出しは、やめる／メニューの真横。右は、歯車の場所をあける */
 .bt-title{font-size:13px;color:var(--cyan);font-weight:700;letter-spacing:.05em}
 .hud{display:flex;gap:10px;padding:8px 10px;align-items:center}
 .hud-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -145,8 +145,10 @@ input:checked+.sw::after{transform:translateX(20px);background:#06263d}
 
 /* 背が低い画面では技ボタンを少し詰めて、絵の場所を確保する */
 @media (max-height:800px){
-  #screen{padding-top:calc(env(safe-area-inset-top) + 1dvh);padding-bottom:calc(env(safe-area-inset-bottom) + 1dvh);gap:0}
+  :root{--top-pad:calc(env(safe-area-inset-top,0px) + 1dvh)}
+  #screen{padding-top:var(--top-pad);padding-bottom:calc(env(safe-area-inset-bottom) + 1dvh);gap:0}
   .bt{gap:5px}.bt-title{display:none}.bt-top .btn{min-height:30px;font-size:12px}
+  #app:has(.bt-top) .gear{top:calc(var(--top-pad) - 1px)}   /* バトル画面は、ボタンが少し小さい（30）ので、歯車も、その高さに合わせる */
   .hud{padding:5px 8px}.hud .pt.sm{width:52px;height:52px}
   .skills{gap:4px}.skill{min-height:0;padding:4px 10px 4px 14px}
   .sk-text{font-size:10px;line-height:1.28}.sk-name{font-size:14px}
@@ -616,7 +618,8 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .gate-box p{margin:0}
 
 /* 右上の歯車（かんたん設定） */
-.gear{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:15;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(5,15,25,.62);color:var(--cyan);display:grid;place-items:center;cursor:pointer}
+.gear{position:absolute;right:12px;top:calc(var(--top-pad) + 2px);   /* 最上段のボタン（高さ36）の真ん中に、歯車（32）をそろえる */
+  z-index:15;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(5,15,25,.62);color:var(--cyan);display:grid;place-items:center;cursor:pointer}
 .gear[hidden]{display:none}
 .gear svg{width:20px;height:20px;fill:currentColor}
 .easy{max-height:88dvh;overflow:auto}
@@ -624,3 +627,61 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .easy .opt .sub{margin:6px 0 0;font-size:12px}
 .easy .seg .seg-b{padding:8px 0;font-size:12px;white-space:nowrap;min-width:0}
 .easy .dlg-btns{margin-top:10px}
+
+/* ===== 横並びバトル（オートバトル・クイックバトル。.bt.watch）：絵は左＝A・右＝B。両方とも正面向き（反転しない）。中心をそろえる（matchView.js の anchor:'center'）。メッセージは、絵の下に独立 ===== */
+.bt.watch .arena{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:4px 0}
+.bt.watch .me-side{grid-column:1;grid-row:1}.bt.watch .foe-side{grid-column:2;grid-row:1}
+.bt.watch .side .pt{width:98%;height:100%}
+.bt.watch .mid{position:static;grid-column:1 / 3;grid-row:2;padding:0;pointer-events:auto}
+.bt.watch .mid .msg{min-height:54px;max-height:none;width:100%}   /* 2行ぶんの高さを、いつも確保 */
+.bt.watch .hud.me{margin-top:0}
+.bt.watch .me-side.adv{animation:advRight .5s ease-out}
+.bt.watch .foe-side.adv{animation:advLeft .5s ease-out}
+@keyframes advRight{0%,100%{transform:translateX(0)}40%{transform:translateX(28px)}}
+@keyframes advLeft{0%,100%{transform:translateX(0)}40%{transform:translateX(-28px)}}
+@media (prefers-reduced-motion:reduce){.bt.watch .me-side.adv,.bt.watch .foe-side.adv{animation-duration:.01s}}
+/* ===== /横並び ===== */
+
+/* CPUの性格（12個）を選ぶ */
+.ai-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ai-grid .seg-b{flex:none;padding:9px 2px;font-size:13px;white-space:nowrap;min-width:0}
+.ai-slip-l{margin-top:10px}
+.jan-show{display:block;font-size:18px;letter-spacing:.08em;word-break:break-all;margin:4px 0 8px}
+
+/* ===== 相性図（js/ui/affinity.js）===== */
+.aff{color:#cfe3ff}
+.aff-ring{position:relative;width:100%;aspect-ratio:1/1}
+.aff-ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.aff-i{position:absolute;transform:translate(-50%,-50%);display:flex}
+.aff-pair{display:flex;align-items:center;justify-content:center}
+.aff-pair-ar{display:block}
+/* 大きい図 */
+.aff-big{width:min(78vw,300px);margin:6px auto 0}
+.aff-big .aff-e{width:48px;height:48px;font-size:22px}
+.aff-big .aff-pair{gap:14px;margin-top:6px}
+.aff-big .aff-pair-ar{width:80px;height:20px}
+.aff-note{text-align:center;margin:10px 0 12px}
+.aff-dlg{max-width:360px}
+/* 小さい図（通常のバトルの右上。ターンの反対側）*/
+.aff-mini{position:absolute;right:4px;top:2px;z-index:3;width:58px;height:89px;padding:3px;border:0;border-radius:6px;background:rgba(8,24,40,.55);cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;gap:3px}
+.aff-mini .aff{width:100%}
+.aff-mini .aff-e{width:17px;height:17px;font-size:9px}
+.aff-mini .aff-pair{gap:2px}
+.aff-mini .aff-pair-ar{width:14px;height:6px}
+.aff-mini .aff-pair .aff-e{width:16px;height:16px}
+.arena.has-aff > .warn{right:68px}   /* 小さい図があるとき、相打ちの警告は、その左へ */
+.bt-top .aff-btn{margin-left:auto}
+.uc-panel{padding:10px 12px}.uc-panel .btn{width:100%;margin-top:6px}
+.dlg-btns .btn{padding-left:6px;padding-right:6px;font-size:15px}
+
+/* ===== 名前入力・プロフィール ===== */
+.name-input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:18px;border:1px solid var(--line,#2d6a8a);border-radius:6px;background:rgba(4,16,28,.7);color:inherit;margin:8px 0 2px}
+.name-dlg .jan-count{text-align:right;margin-bottom:6px}
+.prof-pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.prof-pic{aspect-ratio:3/4;border:1px solid rgba(120,170,200,.35);border-radius:6px;background:rgba(4,16,28,.55);padding:0;cursor:pointer;position:relative;overflow:hidden;color:inherit;font-size:12px}
+.prof-pic.on{border:2px solid #5de6ff;box-shadow:0 0 10px rgba(93,230,255,.45)}
+.prof-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.prof-pic .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding-bottom:6px}
+.prof-pic .ph i{display:block;width:34%;aspect-ratio:1;border-radius:50%;background:rgba(120,170,200,.45)}
+.prof-pic .ph b{display:block;width:64%;height:34%;border-radius:40% 40% 0 0;background:rgba(120,170,200,.45)}
+.prof-pic .no{position:absolute;left:4px;top:2px;font-size:11px;opacity:.8}

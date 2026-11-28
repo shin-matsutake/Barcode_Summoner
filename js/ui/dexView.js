@@ -1,11 +1,14 @@
 // 図鑑の画面。モンスター100種（召喚したら登録。まだなら「？」）と、data/dex.json の entries（登場人物など）
 //   一覧の絵は、画面に入ったときに読み込む（100枚をいっぺんに読まない）
-import { h } from './dom.js?v=20261124-1';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261124-1';
-import { ensureDexSeed } from './summonFx.js?v=20261124-1';
-import { STAT_RULES } from '../core/jan.js?v=20261124-1';
-import { dexCounts, dexComplete, SPECIES_TOTAL } from '../dex.js?v=20261124-1';
-import { chipsOfSpecies } from './quality.js?v=20261124-1';
+import { h } from './dom.js?v=20261126-2';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
+import { ensureDexSeed } from './summonFx.js?v=20261126-2';
+import { STAT_RULES } from '../core/jan.js?v=20261126-2';
+import { dexCounts, dexComplete, SPECIES_TOTAL } from '../dex.js?v=20261126-2';
+import { chipsOfSpecies, chip } from './quality.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { createFighter } from '../core/battle.js?v=20261126-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
 
 const pad = n => String(n).padStart(3, '0');
 const KIND_JA = { character: '登場人物', reward: '報酬', special: '特別なモンスター' };
@@ -26,6 +29,8 @@ export function dexScreen(root, ctx) {
   const line = (label, seen, total) => { const r = h('div', 'dex-line'); r.append(h('span', '', label), h('b', '', `${seen}/${total}`)); const pb = h('div', 'dex-bar'); const i = h('i'); i.style.width = `${total ? (100 * seen / total) : 0}%`; pb.append(i); r.append(pb); return r; };
   sum.append(line('モンスター', counts.species.seen, counts.species.total));
   for (const [k, o] of Object.entries(counts.kinds)) sum.append(line(KIND_JA[k] || '特別', o.seen, o.total));
+  const nUniq = Object.keys(dex.unique || {}).length;   // 固有モンスターは、登録するまで欄ごと隠す。総数は出さない
+  if (nUniq) { const r = h('div', 'dex-line'); r.style.marginTop = '8px'; r.append(h('span', '', '固有モンスター'), h('b', '', `${nUniq}体`)); sum.append(r); }
   if (done) sum.append(h('p', 'dex-done', '図鑑コンプリート！'));
   else sum.append(h('p', 'sub', 'モンスターは、召喚すると、図鑑に載ります（ストックに残さなくても、記録は残ります）。'));
   body.append(sum);
@@ -48,6 +53,23 @@ export function dexScreen(root, ctx) {
     grid.append(cell);
   }
   body.append(grid);
+
+  // ---- 固有モンスター（登録した個体だけ。同じ個体は、図鑑の番号＝画像のIDで1つにまとまる）----
+  if (nUniq) {
+    body.append(h('h2', 'dex-h', '固有モンスター'));
+    const g = h('div', 'dex-grid');
+    for (const id of Object.keys(dex.unique).map(Number).sort((a, b) => a - b)) {
+      const r = dex.unique[String(id)]; let p = null;
+      try { p = r.jan ? analyzeAny(r.jan, ctx.data) : null; } catch (e) { p = null; }
+      if (!p) continue;
+      const cell = h('button', 'dex-cell'), pic = h('div', 'dex-pic');
+      lazy(pic, () => pic.append(portrait(p.monster, { view: 'icon', cls: 'sm' })));
+      cell.onclick = () => showUnique(id, r, p);
+      cell.append(pic, h('span', 'dex-no', `No.${pad(id)}`), h('span', 'dex-name', p.monster.name));
+      g.append(cell);
+    }
+    body.append(g);
+  }
 
   // ---- 登場人物・報酬・特別なモンスター（data/dex.json の entries）----
   const byKind = {};
@@ -98,6 +120,22 @@ export function dexScreen(root, ctx) {
     const t = h('div', 'sk-head'); t.append(h('span', 'sk-kind', '固有'), h('b', 'sk-name', u.name), h('span', 'sk-pow', `威力 ${u.power}`));
     sk.append(t, h('div', 'sk-meta', `${EL[u.el].ja}属性・${TYPE[u.type]}`), h('div', 'dtext', u.text || ''));
     c.append(head, st, sk);
+    overlay(`No.${pad(id)}`, c);
+  }
+  function showUnique(id, r, p) {
+    const f = createFighter(p), c = h('div', 'dex-d'), head = h('div', 'd-head');
+    head.append(portrait(p.monster, { view: 'front', cls: 'd-pic' }));
+    const nm = h('div', 'd-name'); nm.append(elemIcon(p.monster.el), h('b', '', p.monster.name));
+    const chips = h('div', 'chips'); chips.append(chip('rank', '格', '固有'));
+    head.append(nm, chips, h('p', 'sub', `召喚した数 ${r.n}回　初めて召喚した日 ${r.first || '-'}`));
+    if (p.monster.desc) head.append(h('p', 'sub desc', p.monster.desc));
+    const st = statsGrid(p, f), sk = skillList(p);   // 能力は固定値（ストックの詳細と同じ表示）
+    const code = h('div', 'panel uc-panel');   // 13桁の固有コード（もう一度召喚するとき用）
+    code.append(h('p', 'sub', '13桁の固有コード'), h('b', 'jan-show', r.jan));
+    const again = h('button', 'btn small', 'もう一度召喚する');
+    again.onclick = () => { document.querySelectorAll('.dlg-back').forEach(x => x.remove()); ctx.go('summon', { prefill: r.jan }); };
+    code.append(again);
+    c.append(head, st, sk, code);
     overlay(`No.${pad(id)}`, c);
   }
   function showEntry(e) {

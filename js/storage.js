@@ -1,6 +1,7 @@
 // 保存。localStorage のキーは barcodeSummoner_v1。使えない環境ではその場かぎり（メモリのみ）で動く。
-import { ROSTER_MAX, defaultTower, normalizeTower } from './towerRules.js?v=20261124-1';
-import { emptyDex, normalizeDex } from './dex.js?v=20261124-1';
+import { ROSTER_MAX, defaultTower, normalizeTower } from './towerRules.js?v=20261126-2';
+import { emptyDex, normalizeDex } from './dex.js?v=20261126-2';
+import { normProfile } from './profile.js?v=20261126-2';
 const KEY = 'barcodeSummoner_v1';
 const SCHEMA = 1;
 export { ROSTER_MAX };   // タワーの仲間の最大数
@@ -12,6 +13,7 @@ const defaults = () => ({
   tower: defaultTower(),   // 中身と、仲間のルールは js/towerRules.js
   dex: emptyDex(),   // 図鑑の記録。中身は js/dex.js
   tutorial: { done: [] },   // 見終わった幕（'act1' など）
+  profile: { name: '', portrait: 1 },   // プレイヤーの名前（空欄＝「ボク」）と立ち絵（1〜4）。中身は js/profile.js
 });
 let state = defaults();
 let volatile = false;
@@ -27,6 +29,7 @@ function migrate(o) {
     tower: normalizeTower(o.tower),
     dex: normalizeDex(o.dex),
     tutorial: { done: Array.isArray(o.tutorial && o.tutorial.done) ? o.tutorial.done.filter(x => typeof x === 'string').slice(0, 20) : [] },
+    profile: normProfile(o.profile),
     fav: Array.isArray(o.fav) ? o.fav.filter(j => /^\d{13}$/.test(j)).slice(0, 10) : [],
   };
 }

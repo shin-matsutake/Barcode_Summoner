@@ -10,6 +10,7 @@
 //   seeded  いまのストックから、記録を作ったか（古い保存データを引き継ぐための印）
 //   seen    { '種の番号': { first:'初めて召喚した日', n:召喚した回数, bestLuck:0〜1（いちばん運のよかった個体）, bestJan:その個体の番号 } }
 //   extra   { '番号': { first:'登録した日' } }   … entries 用
+//   unique  { '図鑑の番号(100〜)': { first:'初めて召喚した日', n:召喚した回数, jan:13桁の固有コード } }   … 固有モンスター（番号は画像のID。同じ個体の別の姿は、1つにまとまる）
 
 export const SPECIES_TOTAL = 100;
 
@@ -18,7 +19,8 @@ const nat = v => Math.max(0, Math.floor(Number(v)) || 0);
 const num01 = v => { const x = Number(v); return Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0; };
 const str = v => (typeof v === 'string' ? v : '');
 
-export const emptyDex = () => ({ seeded: false, seen: {}, extra: {} });
+export const UNIQUE_MIN = 100;   // 固有モンスターの番号は、100から
+export const emptyDex = () => ({ seeded: false, seen: {}, extra: {}, unique: {} });
 
 // 保存データから読み込む（おかしな値は捨てる）
 export function normalizeDex(raw) {
@@ -32,7 +34,24 @@ export function normalizeDex(raw) {
     if (!/^\d{1,4}$/.test(k) || !v || typeof v !== 'object') continue;
     d.extra[String(+k)] = { first: str(v.first) };
   }
+  for (const [k, v] of Object.entries(o.unique && typeof o.unique === 'object' ? o.unique : {})) {
+    if (!/^\d{3,4}$/.test(k) || +k < UNIQUE_MIN || !v || typeof v !== 'object') continue;
+    d.unique[String(+k)] = { first: str(v.first), n: Math.max(1, nat(v.n)), jan: isJan(v.jan) ? v.jan : '' };
+  }
   return d;
+}
+
+// 固有モンスターを召喚した。図鑑の番号（画像のID）で数える。新しければ true
+export function recordUnique(dex, id, { jan = '', date = '' } = {}) {
+  if (id === null || id === undefined || id === '' || typeof id === 'boolean') return false;
+  const n = Number(id);
+  if (!Number.isInteger(n) || n < UNIQUE_MIN || n > 9999) return false;
+  const key = String(n), isNew = !dex.unique[key];
+  const r = dex.unique[key] || (dex.unique[key] = { first: date, n: 0, jan: '' });
+  r.n += 1;
+  if (date && (!r.first || date < r.first)) r.first = date;
+  if (isJan(jan)) r.jan = jan;
+  return isNew;
 }
 
 // 召喚した。新しい種なら true
@@ -64,7 +83,7 @@ export function seedFrom(dex, items) {
   const seen = new Set();
   for (const it of [...items].sort((a, b) => str(a.date).localeCompare(str(b.date)))) {
     if (seen.has(it.jan)) continue; seen.add(it.jan);
-    recordSummon(dex, it.speciesId, it);
+    if (it.unique) recordUnique(dex, it.speciesId, it); else recordSummon(dex, it.speciesId, it);
   }
   dex.seeded = true;
   return true;
@@ -75,7 +94,7 @@ export function dexCounts(dex, entries = []) {
   const seenSpecies = Object.keys(dex.seen).length;
   const kinds = {};
   for (const e of entries) { const k = e.kind || 'extra'; const o = kinds[k] || (kinds[k] = { seen: 0, total: 0 }); o.total++; if (dex.extra[String(e.id)]) o.seen++; }
-  return { species: { seen: seenSpecies, total: SPECIES_TOTAL }, kinds };
+  return { species: { seen: seenSpecies, total: SPECIES_TOTAL }, kinds, unique: { seen: Object.keys(dex.unique || {}).length } };
 }
 
 // コンプリートか：モンスター100種と、報酬ではない entries を、すべて登録した

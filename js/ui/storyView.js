@@ -5,10 +5,14 @@
 //   オート：文字が出そろってから、少し待って、自動で次へ（待ち時間は、オプションの「オートの速さ」）。声が鳴っているときは、鳴り終わるまで待つ。
 //           最後の1行では止まる（いきなりバトルに入らない）。ログを開いている間・確認のダイアログの間は、止まる
 //   ログ：ここまでの会話を、さかのぼって読む
+//   イベント（話者もセリフもない行。data/story.json の line.event）：name＝名前の入力／summon＝召喚画面を開く（失敗したら summon_fail〜summon_ok のセリフ→もう一度。成功したら summon_ok の次から）／scene＝場面転換（いまは、何もしない）
+//   名前：「{名前}」と、話者ボクの名前欄は、プレイヤーの名前（空欄なら「ボク」）。params：{ act, resume（この行から始める）, retryRow（召喚に失敗して戻ったとき。召喚の行の番号）}
 //   音声：sound/voice/<音声ID>.mp3 があれば、セリフに合わせて鳴らす（なければ、鳴らさない）
-import { soundOn } from '../audio.js?v=20261124-1';
-import { h } from './dom.js?v=20261124-1';
-import { confirmDialog } from './dialog.js?v=20261124-1';
+import { soundOn } from '../audio.js?v=20261126-2';
+import { h } from './dom.js?v=20261126-2';
+import { confirmDialog } from './dialog.js?v=20261126-2';
+import { withName } from '../profile.js?v=20261126-2';
+import { askName } from './nameDialog.js?v=20261126-2';
 
 const CHAR_MS = 32;   // 1文字が出る間隔（ミリ秒）
 
@@ -23,8 +27,10 @@ const VOICE_GAP = 600;   // 声が鳴り終わってから、次へ進むまで
 export function story(root, ctx, params = {}) {
   const S = ctx.data.story, act = S.acts.find(a => a.id === params.act);
   if (!act) { ctx.go('tutorial'); return; }
-  let i = 0, typing = false, timer = 0, voice = null, alive = true, seq = 0, waiting = false;   // seq・waiting：立ち絵が出るのを待っているあいだ
+  let i = Math.max(0, Math.min(act.lines.length - 1, Number(params.resume) || 0)), retryRow = params.retryRow ?? null, typing = false, timer = 0, voice = null, alive = true, seq = 0, waiting = false;   // seq・waiting：立ち絵が出るのを待っているあいだ
   let autoOn = !!ctx.store.get().options.storyAuto, autoTimer = 0, paused = false, voiceBusy = false;
+  const nm = s => withName(s, ctx.store.get());   // 「{名前}」→ プレイヤーの名前
+  let total = 0; const disp = act.lines.map(l => (l.event ? total : ++total));   // 「何ページ目」の数え方（イベントの行は、数えない）
   const log = [];   // 見た行のログ { name, side, text }
   const shown = { L: null, R: null };   // それぞれの側に出ている立ち絵 { who, img }
 
@@ -48,7 +54,7 @@ export function story(root, ctx, params = {}) {
   // 会話が終わったら、幕の最後のバトルへ（なければ、幕を見終わったことにして、一覧へ）。バトルの勝ち負けで、物語は分かれない
   const finish = () => {
     const b = act.battle;
-    if (b) return ctx.go('match', { kind: 'tutorial', act: act.id, mineJans: b.mine, foeJans: b.foe, ai: b.ai || 1, labels: b.labels, intro: true });
+    if (b) return ctx.go('match', { kind: 'tutorial', act: act.id, mineJans: b.mine, foeJans: b.foe, ai: b.ai || 1, labels: b.labels, mustWin: !!b.mustWin, endTitle: b.endTitle, endText: b.endText, intro: true });
     ctx.store.update(s => { if (!s.tutorial.done.includes(act.id)) s.tutorial.done.push(act.id); });
     ctx.go('tutorial');
   };
@@ -124,7 +130,7 @@ export function story(root, ctx, params = {}) {
     const ok = await Promise.race([load(url), new Promise(r => setTimeout(() => r(null), SPRITE_WAIT_MS))]);   // 準備ができるまで待つ（待ちすぎない）
     if (!alive || my !== tok[side]) return;   // そのあいだに、次の指定が来ていたら、やめる
     let node;
-    if (ok === false) { node = h('div', 'st-ph', (S.cast[who] && S.cast[who].display) || who); }   // 立ち絵がないときは、名前の仮の札
+    if (ok === false) { node = h('div', 'st-ph', nm((S.cast[who] && S.cast[who].display) || who)); }   // 立ち絵がないときは、名前の仮の札
     else { node = new Image(); node.alt = who; node.src = url; }
     node.classList.add('in');
     const old = [...el.children]; old.forEach(o => o.classList.add('out'));
@@ -147,16 +153,38 @@ export function story(root, ctx, params = {}) {
   }
 
   // 1行ぶんの流れ：立ち絵が出る → 文字が出る → 声が鳴る（立ち絵がない行は、待たずに文字から）
+  // イベントの行（名前の入力・召喚・場面転換）
+  const stepOn = () => { if (!alive) return; if (i + 1 >= act.lines.length) return finish(); i++; show(); };
+  const nextOf = (from, ev) => act.lines.findIndex((x, k) => k > from && x.event === ev);
+  function openSummon(row) {   // 召喚画面を開く。失敗したら summon_fail の次へ、成功したら summon_ok の次へ戻ってくる
+    const fail = nextOf(row, 'summon_fail'), ok = nextOf(row, 'summon_ok');
+    ctx.go('summon', { story: { act: act.id, i: row, failAt: fail < 0 ? null : fail, okAt: ok < 0 ? null : ok } });
+  }
+  async function runEvent(l) {
+    clearInterval(timer); clearTimeout(autoTimer); typing = false;
+    prog.textContent = `${disp[i]}/${total}`;
+    if (l.event === 'name') {
+      paused = true; const n = await askName(ctx, { current: ctx.store.get().profile.name }); paused = false;
+      if (!alive) return;
+      ctx.store.update(s => { s.profile.name = n; });
+      return stepOn();
+    }
+    if (l.event === 'summon') return openSummon(i);
+    if (l.event === 'summon_fail') { const ok = nextOf(i, 'summon_ok'); if (ok < 0) return stepOn(); i = ok; return show(); }   // 失敗の台詞は、失敗して戻ったときだけ（ふつうに進んだときは、飛ばす）
+    if (l.event === 'summon_ok') { if (retryRow != null) { const r = retryRow; retryRow = null; return openSummon(r); } return stepOn(); }   // 失敗の台詞のあとは、もう一度、召喚画面へ
+    return stepOn();   // scene（場面転換）など：いまは、何もしない
+  }
   async function show() {
+    if (act.lines[i].event) return runEvent(act.lines[i]);
     const my = ++seq, l = act.lines[i], c = S.cast[l.who] || { display: l.who || '', side: null };
     clearInterval(timer); clearTimeout(autoTimer);
     ['L', 'R'].forEach(s => sp[s].classList.toggle('dim', !c.side || c.side !== s));   // しゃべっていない側は、暗く
-    name.textContent = l.who ? c.display : '';
+    name.textContent = l.who ? nm(c.display) : '';
     name.className = 'st-name ' + (c.side === 'L' ? 'sideL' : c.side === 'R' ? 'sideR' : 'sideN');
     win.classList.toggle('solo', !c.side);   // ひとりごと
-    prog.textContent = `${i + 1}/${act.lines.length}`;
-    const body = l.text || l.note || '';
-    log[i] = { name: l.who ? c.display : '', side: c.side, text: body };
+    prog.textContent = `${disp[i]}/${total}`;
+    const body = nm(l.text || l.note || '');
+    log[i] = { name: l.who ? nm(c.display) : '', side: c.side, text: body };
     text.style.minHeight = ''; text.textContent = body; text.style.minHeight = text.offsetHeight + 'px';   // 全文の高さを先に決める（2行が基本。3行の行だけ広がる。文字が出ている途中で、枠が伸びない）
     text.textContent = ''; next.style.visibility = 'hidden'; typing = true;
     preload(i + 1);
@@ -166,7 +194,7 @@ export function story(root, ctx, params = {}) {
     if (!body) done();
     playVoice(l.voice);
   }
-  function done() { clearInterval(timer); typing = false; next.style.visibility = 'visible'; const l = act.lines[i]; text.textContent = l.text || l.note || ''; scheduleAuto(); }
+  function done() { clearInterval(timer); typing = false; next.style.visibility = 'visible'; const l = act.lines[i]; text.textContent = nm(l.text || l.note || ''); scheduleAuto(); }
   function advance() {
     if (!alive || waiting) return;   // 立ち絵が出るのを待っているあいだは、進めない
     if (typing) return done();

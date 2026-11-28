@@ -3,6 +3,7 @@
 #   ・固有モンスターの情報は、管理表の1枚だけから読む（ほかの資料は見ない）
 #   ・場面ごとに、技A・技B・固有技の威力・ステータスを指定できる：タワー用（基本）／ストーリー用（空欄の項目は、タワー用と同じ）／召喚用（技A・技B・威力の空欄は、タワー用と同じ。ステータス6項目が全部入ったときだけ召喚できる）
 #   ・固有技の効果の文章とコードは、下の SKILLS（技の名前ごと）。属性・種別・威力は、管理表に書く
+#   ・「警告する階」の列（なくてもよい。数字）：召喚する前に、タワーのクリア済みの階がこの数字より低いと、「本当に召喚しますか？」と確認が出る（空欄は、確認なし。召喚できる個体だけ）
 #   ・No 100 は取り込まない（調整中）。書き方の例の行も取り込まない
 #   ・固有技の効果の文章は、下の TEXT で「今までの形（1行＝1つの効果）」にそろえる（Excelにも書き戻せる）
 #   ・効果のコード（effects）は、下の EFFECTS に、技の名前ごとに書く（文章から自動では作らない）
@@ -96,7 +97,7 @@ def read_master(path):
         if isinstance(code, (int, float)): code = str(int(code)).zfill(13)
         row = {'id': int(g('ID')), 'name': g('名前'), 'el': g('属性'), 'imageId': int(g('画像ID（共通）')), 'sizeCell': g('大きさ（記入）'),
                'desc': g('説明') or '', 'skill': g('固有技'), 'skEl': g('固有技の属性'), 'skType': g('固有技の種別'),
-               'code': str(code).strip() if code else None, 'sc': {}}
+               'code': str(code).strip() if code else None, 'hash': (str(g('照合値（自動）')).strip() if '照合値（自動）' in H and g('照合値（自動）') else None), 'warn': g('警告する階') if '警告する階' in H else None, 'sc': {}}
         for ja, key in SCENES:
             row['sc'][key] = {'skills': [g(f'{ja}：技A'), g(f'{ja}：技B')], 'power': g(f'{ja}：固有技の威力'),
                               'vals': [g(f'{ja}：{k}') for k, _ in STAT]}
@@ -114,6 +115,11 @@ def main():
     S = json.load(open(f'{out}/skills.json', encoding='utf8'))['skills']
     sid = {s['name']: i for i, s in enumerate(S)}
     mons, errs, skipped = [], [], []
+    # 他の固有モンスターの固有技を、技A・技Bに使えるようにする：固有技の名前 → 技の定義（持ち主の、属性・種別・威力（タワー用）と、効果）。持ち主は、本体の行（IDが小さい順）
+    UOWN = {}
+    for o in sorted(master, key=lambda x: (x['imageId'] != x['id'], x['id'])):
+        if o['skill'] in SKILLS and o['skill'] not in UOWN and o['skEl'] in EL and o['skType'] in TY and o['sc']['tower']['power'] is not None:
+            UOWN[o['skill']] = {'name': o['skill'], 'el': EL[o['skEl']], 'type': TY[o['skType']], 'power': int(o['sc']['tower']['power']), 'effects': SKILLS[o['skill']][1], 'text': SKILLS[o['skill']][0]}
     for r in master:
         who = f"{r['name']}（ID{r['id']}）"
         tw = r['sc']['tower']
@@ -131,7 +137,7 @@ def main():
             if key != 'tower' and no_tower and key == 'story': return None
             for n in sk:
                 if n is None: missing.append((r['id'], r['name'], f'{key}：技A・技Bが空欄')); return 'skip'
-                if n not in sid: errs.append(f"{who}（{key}）：技「{n}」が、技一覧にありません"); return None
+                if n not in sid and n not in UOWN: errs.append(f"{who}（{key}）：技「{n}」が、技一覧にも、固有技の一覧にもありません"); return None
             pw = sc['power'] if sc['power'] is not None else tw['power']
             if pw is None: errs.append(f'{who}（{key}）：固有技の威力が空欄です'); return None
             vals = sc['vals'] if key == 'tower' else [v if v is not None else (tw['vals'][i] if key == 'story' else None) for i, v in enumerate(sc['vals'])]
@@ -140,7 +146,8 @@ def main():
                 if any(v is None for v in vals): errs.append(f'{who}（召喚）：ステータスが一部だけ入っています。6項目すべて入れるか、すべて空欄にしてください'); return None
             if any(v is None for v in vals): errs.append(f'{who}（{key}）：ステータスが空欄です'); return None
             vals = [t(v) for (k, t), v in zip(STAT, vals)]
-            return {'skills': [sid[n] for n in sk], 'power': int(pw), 'stats': dict(zip(['hp', 'atk', 'mat', 'spd'], vals[:4])), 'res': dict(zip(['phys', 'mag'], vals[4:]))}
+            return {'skills': [sid[n] if n in sid else UOWN[n] for n in sk],   # 技一覧の技は番号、固有技は、定義をそのまま入れる
+                     'power': int(pw), 'stats': dict(zip(['hp', 'atk', 'mat', 'spd'], vals[:4])), 'res': dict(zip(['phys', 'mag'], vals[4:]))}
         missing = []
         T, St, A = (None, None, None) if False else (scene('tower') if not no_tower else None, scene('story'), scene('ally'))
         if 'skip' in (T, St, A):
@@ -161,6 +168,14 @@ def main():
             if not re.fullmatch(r'\d{13}', c): errs.append(f'{who}：コードは、数字13桁にしてください')
             elif check_ok(c): errs.append(f'{who}：13桁目が合っているコードです。正規の商品のバーコードと重なるおそれがあるので、使えません（13桁目が合わない番号にしてください）')
             m['codeHash'] = code_hash(c)   # コードそのものは、入れない
+            if r['hash'] and r['hash'] != m['codeHash']: errs.append(f'{who}：13桁の固有コードが、いまのゲームの照合値と合いません（控えが違うか、打ち間違い）。新しいコードにしたいときは、「照合値（自動）」の欄を空にしてください')
+        elif r['hash']: m['codeHash'] = r['hash']                           # 控えのコードがなくても、いまのゲームの照合値は引き継ぐ（コードの作り直しで、配ったコードが使えなくなるのを防ぐ）
+        if r['warn'] is not None:                                          # 警告する階（召喚できる個体だけ）
+            try:
+                wf = int(r['warn']); assert wf >= 1 and wf == float(r['warn'])
+            except (ValueError, TypeError, AssertionError):
+                errs.append(f"{who}：警告する階は、1以上の整数にしてください（いまの値：{r['warn']}）"); wf = None
+            if wf and A and (r['code'] or r['hash']): m['warnFloor'] = wf
         mons.append(m)
     ids = [m['id'] for m in mons]
     if len(ids) != len(set(ids)): errs.append(f'番号が重複：{sorted({i for i in ids if ids.count(i) > 1})}')

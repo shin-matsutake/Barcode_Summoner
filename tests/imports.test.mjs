@@ -40,4 +40,17 @@ t('他のファイルの関数を、import せずに使っていない', () => {
   }
   assert.deepEqual(bad, []);
 });
+t('同じ名前を、2回 import していない（「has already been declared」で、画面が開かなくなる）', () => {
+  const bad = [];
+  for (const f of files) {
+    const seen = new Map();
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g)) {
+      for (const name of m[1].split(',').map(x => x.trim().split(/\s+as\s+/).pop()).filter(Boolean)) {
+        if (seen.has(name)) bad.push(`${path.relative(root, f)}: ${name} を2回 import している`);
+        seen.set(name, m[2]);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
+});
 console.log(`\n${n} tests passed`);

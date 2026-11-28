@@ -1,19 +1,21 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261124-1';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261124-1';
-import { enterStage } from './modes.js?v=20261124-1';
-import { preloadMonsters } from './portrait.js?v=20261124-1';
-import { playIntro } from './battleIntro.js?v=20261124-1';
-import { stageOf } from '../data.js?v=20261124-1';
-import { afterBattle, releaseInfo } from '../towerRules.js?v=20261124-1';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261124-1';
-import { analyzeAny } from '../unique.js?v=20261124-1';
-import { beats } from '../core/rules.js?v=20261124-1';
-import { Rng } from '../core/rng.js?v=20261124-1';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261124-1';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261124-1';
-import { chooseSlot } from './ai.js?v=20261124-1';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261124-1';
+import { h, sleep, today } from './dom.js?v=20261126-2';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261126-2';
+import { enterStage } from './modes.js?v=20261126-2';
+import { preloadMonsters } from './portrait.js?v=20261126-2';
+import { playIntro } from './battleIntro.js?v=20261126-2';
+import { stageOf } from '../data.js?v=20261126-2';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261126-2';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { beats } from '../core/rules.js?v=20261126-2';
+import { Rng } from '../core/rng.js?v=20261126-2';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261126-2';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261126-2';
+import { chooseSlot } from './ai.js?v=20261126-2';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261126-2';
+import { withName } from '../profile.js?v=20261126-2';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261126-2';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -39,14 +41,15 @@ export function match(root, ctx, params) {
   const watch = !!params.watch, aiB = params.ai || 1, aiA = params.aiA || 1;
   const teamA = params.mineJans.map(j => analyzeAny(j, ctx.data)), teamB = params.foeJans.map(j => analyzeAny(j, ctx.data));
   const s = startSeries(teamA, teamB);
-  const label = params.labels || (watch ? { a: 'A', b: 'B' } : { a: 'あなた', b: '相手' });
+  const label0 = params.labels || (watch ? { a: 'A', b: 'B' } : { a: 'あなた', b: '相手' });
+  const label = { a: withName(label0.a, ctx.store.get()), b: withName(label0.b, ctx.store.get()) };   // 「{名前}」は、プレイヤーの名前
   let alive = true, timerId = 0, locked = true, paused = false, speed = 1, tLeft = TIMER_SEC;
   const waiters = [];
 
-  const bt = h('div', 'bt');
+  const bt = h('div', 'bt' + (watch ? ' watch' : ''));   // watch＝横並び（オートバトル・クイックバトル）
   const top = h('header', 'bt-top');
   const menuBtn = h('button', 'btn small', watch ? 'やめる' : 'メニュー');
-  top.append(menuBtn, h('span', 'bt-title', params.kind === 'tower' ? `CPUタワー ステージ${params.stage}` : params.kind === 'code' ? 'シミュレーション' : params.kind === 'pvp' ? 'リンクバトル' : params.kind === 'hotseat' ? 'クイックバトル' : params.kind === 'tutorial' ? 'チュートリアル' : 'オートバトル'));
+  top.append(menuBtn, h('span', 'bt-title', params.kind === 'tower' ? `${TOWER_NAME} ${floorName(ctx.data.tower.stages, params.stage)}` : params.kind === 'code' ? 'シミュレーション' : params.kind === 'pvp' ? 'リンクバトル' : params.kind === 'hotseat' ? 'クイックバトル' : params.kind === 'tutorial' ? 'チュートリアル' : 'オートバトル'));
 
   // ---- HUD（名前・HP・属性・耐性。自分側はタップで能力値） ----
   function buildHud(w) {
@@ -86,7 +89,7 @@ export function match(root, ctx, params) {
     u.meta.replaceChildren(elemIcon(f.el, 'sm'), h('span', '', `物理耐性 ${pct(f.profile.res.phys)}　魔法耐性 ${pct(f.profile.res.mag)}`));
     const total = s.teams[w].length, remain = total - s.idx[w];
     u.dots.textContent = total > 1 ? '●'.repeat(remain) + '○'.repeat(total - remain) : '';
-    sides[U(w)].replaceChildren(portrait(f.profile.monster, { view: U(w) === 'a' ? 'back' : 'front', fit: { scale: (U(w) === 'a' ? BT_SCALE.me : BT_SCALE.foe) * sizeScale(f.profile.monster) } }));   // 大きさ（特大〜極小）を掛ける   // 相手を大きく（広角レンズのように、相手が迫る）。自分の下半分は、メッセージが重なる
+    sides[U(w)].replaceChildren(portrait(f.profile.monster, { view: (U(w) === 'a' && !watch) ? 'back' : 'front', fit: { scale: (U(w) === 'a' ? BT_SCALE.me : BT_SCALE.foe) * sizeScale(f.profile.monster), ...(watch ? { anchor: 'center' } : {}) } }));   // 横並びは、足元ではなく、中心をそろえる   // 大きさ（特大〜極小）を掛ける   // 相手を大きく（広角レンズのように、相手が迫る）。自分の下半分は、メッセージが重なる
     setHp(w, f.hp, f);
   }
 
@@ -97,7 +100,22 @@ export function match(root, ctx, params) {
   const warn = h('div', 'warn'), msg = h('div', 'msg panel'), m1 = h('div', 'm1'), m2 = h('div', 'm2');
   msg.append(m1, m2);
   mid.append(msg);
-  arena.append(sides.b, sides.a, mid, warn, turnBox);   // メッセージは自分の絵の下半分に重ねる。ターンは左上、相打ちの警告は右上に重ねる（場所を節約）
+  arena.append(sides.b, sides.a, mid, warn, turnBox);
+  // 相性図：通常のバトルは、右上に小さい図（押すと大きい図）。横並びバトルは、右上に「相性」ボタン
+  let affOpen = false;
+  async function showAffinity() {
+    if (affOpen || !alive) return; affOpen = true;
+    const stopIt = !pvp;   // 開いている間は、時間を止める（リンクバトルは、相手を待たせないよう、止めない）
+    let remain = tLeft, wasLocked = locked, wasPaused = paused;
+    if (stopIt) { stopTimer(); locked = true; paused = true; }
+    await openAffinity();
+    affOpen = false;
+    if (!alive || !stopIt) return;
+    paused = wasPaused; if (!paused) waiters.splice(0).forEach(r => r());
+    locked = wasLocked; if (!watch && !wasLocked) startTimer(allowedSlots(fa(), s.battle.turn), remain);
+  }
+  if (watch) top.append(affinityButton(showAffinity));
+  else { arena.append(affinityMini(showAffinity)); arena.classList.add('has-aff'); }   // メッセージは自分の絵の下半分に重ねる。ターンは左上、相打ちの警告は右上に重ねる（場所を節約）
 
   const timer = h('div', 'timer'), tfill = h('i'), tnum = h('b'); timer.append(tfill, tnum);
   const skills = h('div', 'skills');
@@ -345,11 +363,20 @@ export function match(root, ctx, params) {
       return pvpFail(res);
     }
     if (params.kind === 'tutorial') {
-      const win = r === 'a', c = await dialog({ title: '決着', text: r === 'draw' ? '引き分け！' : win ? 'バトルに勝ちました！' : 'バトルに負けました…', buttons: [{ label: 'もう一度戦う', value: 'again' }, { label: 'つづきへ', value: 'next', primary: true }] });
-      if (!alive) return;
-      if (c === 'again') return ctx.go('match', { ...params });
+      const win = r === 'a';
+      if (params.mustWin) {   // 勝つ前提のバトル（三幕の模擬戦）：負けたら（引き分けも）、やり直すか、ギブアップ。ギブアップしても、幕は終わる
+        const c = win
+          ? await dialog({ title: '決着', text: 'バトルに勝ちました！', buttons: [{ label: 'つづきへ', value: 'next', primary: true }] })
+          : await dialog({ title: '決着', text: r === 'draw' ? '引き分け…' : 'バトルに負けました…', buttons: [{ label: 'ギブアップ', value: 'giveup' }, { label: 'やり直す', value: 'again', primary: true }] });
+        if (!alive) return;
+        if (c === 'again') return ctx.go('match', { ...params });
+      } else {
+        const c = await dialog({ title: '決着', text: r === 'draw' ? '引き分け！' : win ? 'バトルに勝ちました！' : 'バトルに負けました…', buttons: [{ label: 'もう一度戦う', value: 'again' }, { label: 'つづきへ', value: 'next', primary: true }] });
+        if (!alive) return;
+        if (c === 'again') return ctx.go('match', { ...params });
+      }
       ctx.store.update(st => { if (!st.tutorial.done.includes(params.act)) st.tutorial.done.push(params.act); });
-      await dialog({ title: '第一幕 おわり', text: 'バトルの流れを、体験できました。\nこの先は、これから追加されます。' });
+      await dialog({ title: params.endTitle || '第一幕 おわり', text: params.endText || 'バトルの流れを、体験できました。\nこの先は、これから追加されます。' });
       return ctx.go('tutorial');
     }
     if (params.kind === 'auto') {
@@ -370,10 +397,10 @@ export function match(root, ctx, params) {
     const stage = params.stage, stg = stageOf(ctx.data, stage), hasNext = !!stageOf(ctx.data, stage + 1);
     if (r === 'a') {
       ctx.store.update(st => afterBattle(st.tower, { stage, won: true, party: params.mineJans, date: today() }));   // クリアと、出撃メンバーの記録（隠しボーナスの判定用）
-      if (stg && stg.outro) { await story(stg.outro, `ステージ${stage}`, { bg: 'towerStory' }); if (!alive) return; }
+      if (stg && stg.outro) { await story(stg.outro, floorName(ctx.data.tower.stages, stage), { bg: 'towerStory' }); if (!alive) return; }
       const btns = [{ label: 'タワーへ', value: 'tower' }];
       if (hasNext) btns.push({ label: '次のステージへ', value: 'next', primary: true });
-      const c = await dialog({ title: `ステージ${stage} クリア！`, text: hasNext ? text : `${text}\n\nすべてのステージをクリアしました！\nタワーの画面の「もう一度挑戦」から、最初に戻れます。`, buttons: btns });
+      const c = await dialog({ title: `${floorName(ctx.data.tower.stages, stage)} クリア！`, text: hasNext ? text : `${text}\n\n${TOWER_NAME}を登りきりました！\nタワーの画面の「もう一度挑戦」から、最初に戻れます。`, buttons: btns });
       if (!alive) return;
       return c === 'next' ? enterStage(ctx, stage + 1) : ctx.go('tower');
     }
@@ -409,6 +436,6 @@ export function match(root, ctx, params) {
   if (params.intro) {   // バトルに入る演出（チュートリアルなど）
     const lt = s.fighters.a.profile.monster, rt = s.fighters.b.profile.monster;
     playIntro(root, { left: { monster: lt, label: label.a }, right: { monster: rt, label: label.b }, fx: ctx.store.get().options.fx !== false }).then(() => alive && beginTurn());
-  } else dialog({ text: params.kind === 'tower' ? `ステージ${params.stage}\nバトル開始！` : 'バトル開始！', buttons: [], auto: 1300 }).then(() => alive && beginTurn());
+  } else dialog({ text: params.kind === 'tower' ? `${floorName(ctx.data.tower.stages, params.stage)}\nバトル開始！` : 'バトル開始！', buttons: [], auto: 1300 }).then(() => alive && beginTurn());
   return () => { alive = false; stopTimer(); clearInterval(connTimer); waiters.splice(0).forEach(r => r()); };
 }

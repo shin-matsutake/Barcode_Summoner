@@ -1,19 +1,18 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
-import { h, today } from './dom.js?v=20261124-1';
-import { dialog, confirmDialog } from './dialog.js?v=20261124-1';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261124-1';
-import { analyze } from '../core/jan.js?v=20261124-1';
-import { analyzeAny } from '../unique.js?v=20261124-1';
-import { createFighter } from '../core/battle.js?v=20261124-1';
-import { pickMonster } from './picker.js?v=20261124-1';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261124-1';
-import { stageOf } from '../data.js?v=20261124-1';
-import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty } from '../towerRules.js?v=20261124-1';
-import { fullMessage, releaseCompanion } from './roster.js?v=20261124-1';
-import { summonLabel } from '../net/session.js?v=20261124-1';
-import { preloadMonsters } from './portrait.js?v=20261124-1';
+import { h, today } from './dom.js?v=20261126-2';
+import { dialog, confirmDialog } from './dialog.js?v=20261126-2';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { createFighter } from '../core/battle.js?v=20261126-2';
+import { pickMonster } from './picker.js?v=20261126-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
+import { stageOf } from '../data.js?v=20261126-2';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261126-2';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261126-2';
+import { summonLabel } from '../net/session.js?v=20261126-2';
+import { preloadMonsters } from './portrait.js?v=20261126-2';
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';
@@ -29,7 +28,7 @@ export function select(root, ctx, params) {
     const stg = stageOf(ctx.data, stage);
     ({ bring, fight } = stg.rule);
     foeTeam = stg.teams[teamIdx].slice(0, bring);   // 相手の持ち込み（データのチームが多くても、持ち込み数まで）
-    title = `ステージ${stage} 選出`; key = 'tower' + stage;
+    title = `${floorName(ctx.data.tower.stages, stage)} 選出`; key = 'tower' + stage;
     goBack = () => ctx.go('tower');
     matchParams = pt => ({ kind: 'tower', stage, teamIdx, mineJans: pt, foeJans: pickFoeParty(foeTeam, fight), ai: stg.ai || 1 });   // 戦う相手は、バトルを始めるたびに、持ち込みから引き直す
   }
@@ -71,7 +70,7 @@ export function select(root, ctx, params) {
       if (!r) return;
       const item = { jan: r.jan };
       if (!live && !stockOf(r.jan)) {
-        const p = analyze(r.jan, ctx.data), f = createFighter(p);
+        const p = analyzeAny(r.jan, ctx.data), f = createFighter(p);
         const c = await dialog({ title: '召喚！', text: `${p.monster.name}（${EL[p.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}`,
           buttons: [{ label: 'やめる', value: 'x' }, { label: 'この子で戦う', value: 'once' }, { label: '仲間に加えて戦う', value: 'save', primary: true }] });
         if (c !== 'once' && c !== 'save') return;
@@ -108,7 +107,7 @@ export function select(root, ctx, params) {
   }
 
   function detailPanel() {
-    const it = pool[sel], p = analyze(it.jan, ctx.data), f = createFighter(p), st = stockOf(it.jan);
+    const it = pool[sel], p = analyzeAny(it.jan, ctx.data), f = createFighter(p), st = stockOf(it.jan);
     const box = h('div', 'panel sel-detail');
     const head = h('div', 'sd-head');
     head.append(portrait(p.monster, { view: 'icon', cls: 'sm' }));
@@ -160,7 +159,7 @@ export function select(root, ctx, params) {
     pool.forEach((it, i) => {
       const c = h('button', 'pcard' + (i === sel ? ' on' : '') + (party.includes(i) ? ' in' : ''));
       if (it) {
-        const p = analyze(it.jan, ctx.data), st = stockOf(it.jan);
+        const p = analyzeAny(it.jan, ctx.data), st = stockOf(it.jan);
         c.append(portrait(p.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', st && st.nick ? st.nick : p.monster.name), elemIcon(p.monster.el, 'sm'));
         if (party.includes(i)) c.append(h('span', 'ord', String(party.indexOf(i) + 1)));
         c.onclick = () => { sel = i; draw(); };
@@ -179,7 +178,7 @@ export function select(root, ctx, params) {
     for (let k = 0; k < fight; k++) {
       const c = h('button', 'slot' + (party[k] != null ? ' on' : ''));
       if (party[k] != null) {
-        const p = analyze(pool[party[k]].jan, ctx.data);
+        const p = analyzeAny(pool[party[k]].jan, ctx.data);
         c.append(portrait(p.monster, { view: 'icon', cls: 'sm' }), h('span', 'ord', String(k + 1)));
         c.onclick = () => { party = party.filter((_, q) => q !== k); keep(); draw(); };
       } else c.append(h('div', 'plus', `${k + 1}`));

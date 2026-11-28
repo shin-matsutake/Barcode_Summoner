@@ -1,10 +1,11 @@
 // モンスターを1体選ぶ画面（ストックから／召喚＝カメラか番号／ランダム）
-import { h } from './dom.js?v=20261124-1';
-import { portrait, elemIcon } from './portrait.js?v=20261124-1';
-import { analyze, isValidCheckDigit } from '../core/jan.js?v=20261124-1';
-import { randomJan } from './summon.js?v=20261124-1';
-import { cameraPanel } from './scanner.js?v=20261124-1';
-import { toast } from './dialog.js?v=20261124-1';
+import { h } from './dom.js?v=20261126-2';
+import { portrait, elemIcon } from './portrait.js?v=20261126-2';
+import { isValidCheckDigit } from '../core/jan.js?v=20261126-2';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-2';
+import { randomJan } from './summon.js?v=20261126-2';
+import { cameraPanel } from './scanner.js?v=20261126-2';
+import { toast } from './dialog.js?v=20261126-2';
 
 // 戻り値：{ jan } または null（やめた）
 export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], title = '仲間を選ぶ' } = {}) {
@@ -27,7 +28,7 @@ export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], tit
         const items = all.filter(it => !exclude.includes(it.jan));
         if (!items.length) body.append(h('p', 'sub', tabs.includes('summon') ? '選べる仲間がいません。「召喚」から読み込めます。' : '選べる仲間がいません。'));
         for (const it of items) {
-          let p; try { p = analyze(it.jan, ctx.data); } catch (e) { continue; }
+          let p; try { p = analyzeAny(it.jan, ctx.data); } catch (e) { continue; }
           const row = h('button', 'pick-row');
           row.append(portrait(p.monster, { view: 'icon', cls: 'xs' }));
           const info = h('div', 'info');
@@ -54,7 +55,7 @@ export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], tit
           input.oninput = () => { input.value = input.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '').slice(0, 13); ok.disabled = input.value.length !== 13; msg.textContent = ''; };
           ok.onclick = () => {
             const j = input.value;
-            if (!isValidCheckDigit(j)) { msg.textContent = '13桁目の確認用の数字が合いません。打ち間違いを確認してください。'; return; }
+            if (!isValidCheckDigit(j) && !isUniqueAllyCode(j, ctx.data)) { msg.textContent = '13桁目の確認用の数字が合いません。打ち間違いを確認してください。'; return; }
             if (exclude.includes(j)) { msg.textContent = 'この番号は、すでに入っています。'; return; }
             close({ jan: j });
           };

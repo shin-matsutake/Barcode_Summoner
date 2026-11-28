@@ -1,14 +1,14 @@
 // 対人戦（オンライン）：pvpLobby＝部屋を作る／入る、pvpSelect＝持ち込み→出撃メンバー（それぞれ、相手と同時に確定）
-import { h, today } from './dom.js?v=20261124-1';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261124-1';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261124-1';
-import { analyze } from '../core/jan.js?v=20261124-1';
-import { createFighter } from '../core/battle.js?v=20261124-1';
-import { pickMonster } from './picker.js?v=20261124-1';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261124-1';
-import { openRoom, netKind } from '../net/transport.js?v=20261124-1';
-import { createSession, ruleLabel } from '../net/session.js?v=20261124-1';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261124-1';
+import { h, today } from './dom.js?v=20261126-2';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { createFighter } from '../core/battle.js?v=20261126-2';
+import { pickMonster } from './picker.js?v=20261126-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
+import { openRoom, netKind } from '../net/transport.js?v=20261126-2';
+import { createSession, ruleLabel } from '../net/session.js?v=20261126-2';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261126-2';
 
 export const endPvp = ctx => { if (ctx.pvp) { try { ctx.pvp.session.close(); } catch (e) { /* 何もしない */ } ctx.pvp = null; } };
 
@@ -134,7 +134,7 @@ export function pvpSelect(root, ctx) {
     if (!r) return;
     const item = { jan: r.jan };
     if (!live && !stockOf(r.jan)) {
-      const p = analyze(r.jan, ctx.data), f = createFighter(p);
+      const p = analyzeAny(r.jan, ctx.data), f = createFighter(p);
       const c = await dialog({ title: '召喚！', text: `${p.monster.name}（${EL[p.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}`,
         buttons: [{ label: 'やめる', value: 'x' }, { label: 'この子で戦う', value: 'once' }, { label: '仲間に加えて戦う', value: 'save', primary: true }] });
       if (c !== 'once' && c !== 'save') return;
@@ -144,7 +144,7 @@ export function pvpSelect(root, ctx) {
   }
 
   function detail(it) {
-    const p = analyze(it.jan, ctx.data), f = createFighter(p), st = stockOf(it.jan);
+    const p = analyzeAny(it.jan, ctx.data), f = createFighter(p), st = stockOf(it.jan);
     const box = h('div', 'panel sel-detail'), head = h('div', 'sd-head'), t = h('div', 'info');
     head.append(portrait(p.monster, { view: 'icon', cls: 'sm' }));
     t.append(h('div', 'name', st && st.nick ? `${st.nick}（${p.monster.name}）` : p.monster.name), h('div', 'sub', `${EL[p.monster.el].ja}属性${!st ? (it.saveOnStart ? '・仲間に加わる' : '・この試合だけ') : ''}`));
@@ -171,7 +171,7 @@ export function pvpSelect(root, ctx) {
     } else {
       top.append(h('div', 'sec-l', `相手の持ち込み（名前と属性だけ公開）`));
       const fr = h('div', 'pool'); fr.style.setProperty('--n', bring);
-      oppPool.forEach(j => { const p = analyze(j, ctx.data), c = h('div', 'pcard'); c.append(portrait(p.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', p.monster.name), elemIcon(p.monster.el, 'sm')); fr.append(c); });
+      oppPool.forEach(j => { const p = analyzeAny(j, ctx.data), c = h('div', 'pcard'); c.append(portrait(p.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', p.monster.name), elemIcon(p.monster.el, 'sm')); fr.append(c); });
       top.append(fr, statusLine);
     }
     refreshStatus();
@@ -182,7 +182,7 @@ export function pvpSelect(root, ctx) {
     pool.forEach((it, i) => {
       const c = h('button', 'pcard' + (i === sel ? ' on' : '') + (party.includes(i) ? ' in' : ''));
       if (it) {
-        const p = analyze(it.jan, ctx.data), st = stockOf(it.jan);
+        const p = analyzeAny(it.jan, ctx.data), st = stockOf(it.jan);
         c.append(portrait(p.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', st && st.nick ? st.nick : p.monster.name), elemIcon(p.monster.el, 'sm'));
         if (party.includes(i)) c.append(h('span', 'ord', String(party.indexOf(i) + 1)));
         c.onclick = () => {

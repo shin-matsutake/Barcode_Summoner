@@ -1,11 +1,12 @@
 // 召喚の演出：線で描く魔法陣。輪のふちに13桁の数字を並べて回す。
 // 2つの軸：①バーコードの運（加算値の合計の割合）→ 粒子の量と魔法陣のふち
 //          ②種の格（モンスター番号の範囲）→ 輪の数（063〜086＝2重／087〜098＝3重／000と099＝3重のあと砕ける）
-import { h, today } from './dom.js?v=20261124-1';
-import { portrait, EL } from './portrait.js?v=20261124-1';
-import { analyze, baseValue, STAT_RULES, isValidFormat } from '../core/jan.js?v=20261124-1';
-import { recordSummon, seedFrom } from '../dex.js?v=20261124-1';
-import { playSummonSe } from '../audio.js?v=20261124-1';
+import { h, today } from './dom.js?v=20261126-2';
+import { portrait, EL } from './portrait.js?v=20261126-2';
+import { baseValue, STAT_RULES, isValidFormat } from '../core/jan.js?v=20261126-2';
+import { analyzeAny } from '../unique.js?v=20261126-2';
+import { recordSummon, recordUnique, seedFrom } from '../dex.js?v=20261126-2';
+import { playSummonSe } from '../audio.js?v=20261126-2';
 
 const NS = 'http://www.w3.org/2000/svg';
 const C = 200;   // 魔法陣の中心（viewBox 400×400）
@@ -17,9 +18,12 @@ export function speciesRank(id) {   // 格：種の番号で決まる輪の数
   return { rings: shatter || id >= 87 ? 3 : id >= 63 ? 2 : 1, shatter };
 }
 export function fxLevel(jan, data) {
+  const p = analyzeAny(jan, data);
+  // 固有モンスター（13桁の固有コード）：能力は固定なので、運は最高・格は3重（図鑑の番号は、画像の番号 100〜）
+  if (p.isUnique) return { luck: 1, tier: 3, id: p.speciesId, unique: true, rings: 3, shatter: false };
   const d = [...jan].map(Number);
   const luck = ['hp', 'atk', 'mat', 'spd'].reduce((a, k) => a + baseValue(d, STAT_RULES[k]), 0) / 396;   // 0〜1
-  const id = analyze(jan, data).speciesId;
+  const id = p.speciesId;
   return { luck, tier: luckTier(luck), id, ...speciesRank(id) };
 }
 
@@ -29,7 +33,7 @@ export function ensureDexSeed(ctx) {
   const s = ctx.store.get(); if (s.dex.seeded) return;
   const items = [...s.stock.map(x => ({ jan: x.jan, date: x.date || '' })), ...s.tower.roster.map(j => ({ jan: j, date: '' }))];
   const rec = [];
-  for (const it of items) { try { const lv = fxLevel(it.jan, ctx.data); rec.push({ speciesId: lv.id, jan: it.jan, luck: lv.luck, date: it.date }); } catch (e) { /* 読めない番号は飛ばす */ } }
+  for (const it of items) { try { const lv = fxLevel(it.jan, ctx.data); rec.push({ speciesId: lv.id, jan: it.jan, luck: lv.luck, date: it.date, unique: !!lv.unique }); } catch (e) { /* 読めない番号は飛ばす */ } }
   ctx.store.update(st => { seedFrom(st.dex, rec); });
 }
 
@@ -143,9 +147,9 @@ function buildShards(jan) {
 // after＝{ screen, params }：演出のあとに行く画面（なければ、ふつうの召喚の詳細へ）
 export function summonFx(root, ctx, params) {
   const { jan, demo = false, after = null } = params;
-  const p = analyze(jan, ctx.data), lv = fxLevel(jan, ctx.data);
-  if (!demo) { ensureDexSeed(ctx); ctx.store.update(st => { recordSummon(st.dex, lv.id, { jan, luck: lv.luck, date: today() }); }); }   // 召喚した時点で、図鑑に登録（ストックに保存しなくても）
-  playSummonSe(lv.tier, lv.id >= 100 || !!params.unique);   // 運で音が変わる。固有（M100以上）は専用の音
+  const p = analyzeAny(jan, ctx.data), lv = fxLevel(jan, ctx.data);
+  if (!demo) { ensureDexSeed(ctx); ctx.store.update(st => { (lv.unique ? recordUnique : recordSummon)(st.dex, lv.id, { jan, luck: lv.luck, date: today() }); }); }   // 召喚した時点で、図鑑に登録（ストックに保存しなくても）
+  playSummonSe(lv.tier, !!lv.unique || lv.id >= 100);   // 運で音が変わる。固有（M100以上）は専用の音
   const fx = h('div', `sfx lk${lv.tier} rk${lv.rings}${lv.shatter ? ' shat' : ''}`);
   fx.style.setProperty('--el', EL[p.monster.el].c);
   const mc = h('div', 'mc');
@@ -158,7 +162,7 @@ export function summonFx(root, ctx, params) {
   fx.append(mc, name, h('u', 'flash'), skip);
   root.append(fx);
   let done = false;
-  const next = () => { if (done) return; done = true; after ? ctx.go(after.screen, after.params) : demo ? ctx.go('summon') : ctx.go('detail', { jan, isNew: true }); };
+  const next = () => { if (done) return; done = true; after ? ctx.go(after.screen, after.params) : demo ? ctx.go('summon') : ctx.go('detail', { jan, isNew: true, story: params.story }); };
   fx.onclick = next;
   const t = setTimeout(next, lv.shatter ? 7600 : 6200);
   return () => { done = true; clearTimeout(t); };

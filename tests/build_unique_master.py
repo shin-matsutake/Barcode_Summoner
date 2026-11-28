@@ -49,6 +49,7 @@ def main():
         '・13桁の固有コード：入力すると、そのコードで仲間になります（召喚用のステータスが入っているときだけ）。13桁目（確認用の数字）が「合わない」番号にしてあります。',
         '   ふつうの入力では弾かれる番号なので、正規の商品のバーコードと重なりません。コードは、tests/make_unique_codes.py が乱数で作ります（空欄の行にだけ）。',
         '   ゲームのデータには、コードそのものは入りません（ハッシュ値だけ）。このファイルが控えです。GitHubには、上げないでください。',
+        '・警告する階（数字。空欄は、確認なし）：召喚する前に、タワーのクリア済みの階がこの数字より低いと、「いま召喚すると、難易度が下がるおそれがあります。本当に召喚しますか？」と確認が出ます。モンスターの名前や条件は、出ません。召喚できる個体だけ。',
         '・チェックの列（自動）：技の名前が正しいか／コードが使える番号か／タワーで登場する階層。',
         '・記入したら、このファイルを送ってください。取り込み：python3 tests/import_uniques.py 固有モンスター管理表.xlsx data',
         '・「通常モンスター」シート：No0〜99の大きさ。「ID対応表」シート：以前のID（M901など）と新しいIDの対応。'], 1):
@@ -58,6 +59,9 @@ def main():
     wk = wb.create_sheet('技一覧')
     wk.append(['No', '名前', '属性', '種別', '威力', '効果の文章'])
     for i, s in enumerate(S): wk.append([i, s['name'], EL_JA[s['el']], '物理' if s['type'] == 'phys' else '魔法', s['power'], (s.get('text') or '').replace('\n', ' ／ ')])
+    # 100技のあとに、固有技の名前も並べる（技A・技Bに、他の固有モンスターの固有技も使えるように）
+    for j, nm in enumerate(sorted(SKILLS)): wk.cell(102 + j, 1, '固有'); wk.cell(102 + j, 2, nm)
+    NSK = 101 + len(SKILLS)
     for c, w in enumerate([6, 26, 6, 6, 6, 90], 1): wk.column_dimensions[L(c)].width = w
     # 固有技の一覧
     wu = wb.create_sheet('固有技の一覧')
@@ -77,7 +81,7 @@ def main():
     w2 = wb.create_sheet('固有モンスター', 1)
     common = ['ID', '名前', '属性', '画像ID（共通）', '大きさ（記入）', '倍率', '説明', '固有技', '固有技の属性', '固有技の種別']
     sc = lambda ja: [f'{ja}：技A', f'{ja}：技B', f'{ja}：固有技の威力'] + [f'{ja}：{k}' for k in ST]
-    hdr = common + sc('タワー') + sc('ストーリー') + sc('召喚') + ['13桁の固有コード', '技名チェック', 'コード検査', '登場する階層（タワー）', 'メモ']
+    hdr = common + sc('タワー') + sc('ストーリー') + sc('召喚') + ['13桁の固有コード', '警告する階', '技名チェック', 'コード検査', '登場する階層（タワー）', 'メモ']
     w2.append(hdr); H = {h: i + 1 for i, h in enumerate(hdr)}
     ids = sorted(old, key=lambda i: (i >= 900, i))
     rowof = {rid: i for i, rid in enumerate(ids, 2)}
@@ -88,7 +92,8 @@ def main():
         size = o[H0['大きさ（記入）']] if own else f'=E{rowof[img]}'
         fl = ','.join(str(x) for x in sorted(floors.get(rid, []))) or '（登場しない）'
         if m:
-            tw = [S[m['skills'][0]]['name'], S[m['skills'][1]]['name'], m['unique']['power'], m['stats']['hp'], m['stats']['atk'], m['stats']['mat'], m['stats']['spd'], m['res']['phys'], m['res']['mag']]
+            nm = lambda e: S[e]['name'] if isinstance(e, int) else e['name']   # 技A・技Bに、他の固有モンスターの固有技を使っている行は、技の番号ではなく、技のデータが入っている
+            tw = [nm(m['skills'][0]), nm(m['skills'][1]), m['unique']['power'], m['stats']['hp'], m['stats']['atk'], m['stats']['mat'], m['stats']['spd'], m['res']['phys'], m['res']['mag']]
             sk = [m['unique']['name'], EL_JA[m['unique']['el']], '物理' if m['unique']['type'] == 'phys' else '魔法']; desc = m['desc']
             memo = '' if own else f'画像・図鑑は {img} と共通。大きさも {img} の行に合わせる（ステータス・技は別）'
         else:
@@ -97,12 +102,12 @@ def main():
         # 召喚用：前の管理表の入力を引き継ぐ（前は6項目：HP・攻撃・魔攻・速さ・物耐・魔耐）
         al = [o[H0[f'召喚：{k}']] if f'召喚：{k}' in H0 else None for k in ST]
         code = o[H0['13桁の固有コード']]
-        row = [rid, name, el_ja, img, size, None, desc] + sk + tw + [None] * 9 + [None, None, None] + al + [code, None, None, fl, memo]
+        row = [rid, name, el_ja, img, size, None, desc] + sk + tw + [None] * 9 + [None, None, None] + al + [code, None, None, None, fl, memo]
         # 召喚用は、技A・技B・威力の3つのあとに、ステータス6項目
         row = row[:len(common) + 9] + [None] * 9 + [None, None, None] + al + row[len(common) + 9 + 9 + 3 + 6:]
         w2.append(row)
         w2.cell(i, H['倍率'], MULT.format(c=f'E{i}'))
-        w2.cell(i, H['技名チェック'], f'=IF(K{i}="","",IF(AND(COUNTIF(技一覧!$B$2:$B$101,K{i})>0,COUNTIF(技一覧!$B$2:$B$101,L{i})>0),"OK","技名を確認"))')
+        w2.cell(i, H['技名チェック'], f'=IF(K{i}="","",IF(AND(COUNTIF(技一覧!$B$2:$B${NSK},K{i})>0,COUNTIF(技一覧!$B$2:$B${NSK},L{i})>0),"OK","技名を確認"))')
         cc = L(H['13桁の固有コード']); w2.cell(i, H['コード検査'], CODE_CHECK.format(c=f'{cc}{i}'))
         w2.cell(i, H['13桁の固有コード']).number_format = '@'
     n = w2.max_row
@@ -122,10 +127,10 @@ def main():
         d = DataValidation(type='list', formula1=formula, allow_blank=True); w2.add_data_validation(d)
         for r in range(2, n + 1): d.add(f'{L(H[col])}{r}')
     for ja in ('タワー', 'ストーリー', '召喚'):
-        for k in ('技A', '技B'): dv('技一覧!$B$2:$B$101', f'{ja}：{k}')
+        for k in ('技A', '技B'): dv(f'技一覧!$B$2:$B${NSK}', f'{ja}：{k}')
     dv('"' + ','.join(SIZES) + '"', '大きさ（記入）')
     dv('"火,風,土,水,光,闇"', '固有技の属性'); dv('"物理,魔法"', '固有技の種別'); dv(f'固有技の一覧!$A$2:$A${len(SKILLS) + 1}', '固有技')
-    widths = {'ID': 6, '名前': 22, '属性': 6, '画像ID（共通）': 9, '大きさ（記入）': 10, '倍率': 6, '説明': 24, '固有技': 26, '固有技の属性': 8, '固有技の種別': 8, '13桁の固有コード': 18, '技名チェック': 10, 'コード検査': 24, '登場する階層（タワー）': 20, 'メモ': 40}
+    widths = {'ID': 6, '名前': 22, '属性': 6, '画像ID（共通）': 9, '大きさ（記入）': 10, '倍率': 6, '説明': 24, '固有技': 26, '固有技の属性': 8, '固有技の種別': 8, '13桁の固有コード': 18, '警告する階': 10, '技名チェック': 10, 'コード検査': 24, '登場する階層（タワー）': 20, 'メモ': 40}
     for h, c in H.items(): w2.column_dimensions[L(c)].width = widths.get(h, 16 if h.endswith('技A') or h.endswith('技B') else 8)
     w2.freeze_panes = 'C2'
     # 通常モンスター・ID対応表（前の管理表から、そのまま）

@@ -18,6 +18,9 @@
 //   records      ステージごとの、最後に勝ったときの出撃メンバー { '3': { party:[JAN], date } }
 
 export const ROSTER_MAX = 5;
+export const TOWER_NAME = 'バコドの塔';   // 塔の名前（表示。変えるときは、ここだけ）
+// 階の呼び名：ふつうは「3F」。いちばん上の階は「屋上」（数字は、見せない）
+export const floorName = (stages, n) => (stages && stages.length && n === stages[stages.length - 1].stage ? '屋上' : `${n}F`);
 export const FREE_RELEASE_UNTIL = 4;   // ここまでのステージは、負けたあとだけ戻せる（回数の制限なし）
 export const RELEASES_PER_STAGE = 1;   // それ以降は、戦いのあとに、この回数だけ戻せる
 
@@ -93,7 +96,7 @@ export function afterBattle(t, { stage, won, party = [], date = '' }) {
 export function releaseText(t, short = false) {
   const r = releaseInfo(t);
   if (r.mode === 'limited') return short ? `魔界に戻せる回数：${r.left}回` : `魔界に戻せる回数：${r.left}回（ステージの戦いが終わると、1回に戻ります）`;
-  return r.can ? '負けたあとなので、仲間を魔界に戻せます' : `ステージ${FREE_RELEASE_UNTIL}までは、負けたあとだけ魔界に戻せます`;
+  return r.can ? '負けたあとなので、仲間を魔界に戻せます' : `${FREE_RELEASE_UNTIL}Fまでは、負けたあとだけ魔界に戻せます`;
 }
 
 // ---- 敵の顔ぶれ：持ち込み（team）から、戦う数（fight）だけを、バトルを始めるたびに引き直す ----

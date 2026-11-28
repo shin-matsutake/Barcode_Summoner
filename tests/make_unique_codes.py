@@ -35,11 +35,12 @@ def main():
     wb = openpyxl.load_workbook(path); ws = wb['固有モンスター']
     H = {c.value: c.column for c in ws[1] if c.value}
     ci, ii, di = H['13桁の固有コード'], H['ID'], H['画像ID（共通）']
+    hi = H.get('照合値（自動）')   # 照合値が入っている行（いまのゲームで使っているコード）は、作り直さない
     have = {str(ws.cell(r, ci).value) for r in range(2, ws.max_row + 1) if ws.cell(r, ci).value}
     made = 0
     for r in range(2, ws.max_row + 1):
         if ws.cell(r, ii).value is None or ws.cell(r, ii).value != ws.cell(r, di).value: continue
-        if ws.cell(r, ci).value: continue
+        if ws.cell(r, ci).value or (hi and ws.cell(r, hi).value): continue
         c = new_code(have); have.add(c); ws.cell(r, ci).value = c; ws.cell(r, ci).number_format = '@'; made += 1
     wb.save(path); print(f'コードを {made} 個つくりました → {path}')
 
