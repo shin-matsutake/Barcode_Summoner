@@ -1,4 +1,5 @@
 // 対戦する：battleMenu＝形式を選ぶ（リンクバトル／シミュレーション）、simSetup＝シミュレーション（コンピュータ戦）の条件
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { toast } from './dialog.js?v=20261126-2';
 import { portrait, elemIcon } from './portrait.js?v=20261126-2';
@@ -8,6 +9,17 @@ import { DEFAULT_AI } from './ai.js?v=20261126-2';
 import { aiPicker } from './aiPicker.js?v=20261126-2';
 import { randomJan } from './summon.js?v=20261126-2';
 import { formationPanel, summonPanel } from './ruleui.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { toast } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { parseTeam } from '../core/teamcode.js?v=20261126-6';
+import { DEFAULT_AI } from './ai.js?v=20261126-6';
+import { aiPicker } from './aiPicker.js?v=20261126-6';
+import { randomJan } from './summon.js?v=20261126-6';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 const bar = (title, onBack) => { const b = h('header', 'bar'), back = h('button', 'btn small', '戻る'); back.onclick = onBack; b.append(back, h('h1', '', title)); return b; };
 

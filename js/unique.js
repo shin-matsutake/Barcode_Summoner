@@ -2,8 +2,13 @@
 //   タワーの敵として出るとき：'M101'／'101'／'101:4901234567894' の書き方 → タワー用の設定（技A・技B・固有技の威力・ステータス）。'M101@story' → ストーリー用（空欄の項目は、タワー用と同じ）、'M101@ally' → 召喚用（味方になる時の設定。物語で、味方として使うとき）
 //   仲間として召喚するとき：13桁の固有コード → ally（召喚用）の設定。uniques.json には、コードそのものではなく、ハッシュ値（codeHash）だけが入っている。ally と codeHash が両方入っている個体だけ
 // 同じ個体の別の姿（シルバーフェンリル・鬼）は、imageId（＝図鑑・画像のID）が共通で、ステータスだけが違う。
+<<<<<<< Updated upstream
 import { analyze } from './core/jan.js?v=20261126-2';
 import { sha256Hex } from './sha256.js?v=20261126-2';
+=======
+import { analyze } from './core/jan.js?v=20261126-6';
+import { sha256Hex } from './sha256.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 export const CODE_SALT = 'barcode-summoner:unique:';   // 13桁コードの、ハッシュ値を作るときの固定の文字列（tests/import_uniques.py と同じ）
 export const codeHash = code => sha256Hex(CODE_SALT + String(code));

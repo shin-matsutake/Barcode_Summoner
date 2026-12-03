@@ -1,9 +1,17 @@
 // チームコードを作る（ストックから選ぶ）。コードに挑戦するのは、シミュレーション（simView.js）
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { toast } from './dialog.js?v=20261126-2';
 import { portrait, elemIcon } from './portrait.js?v=20261126-2';
 import { analyzeAny } from '../unique.js?v=20261126-2';
 import { encodeTeam, TEAM_MAX } from '../core/teamcode.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { toast } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { encodeTeam, TEAM_MAX } from '../core/teamcode.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 function backBar(title, onBack) {
   const bar = h('header', 'bar'), b = h('button', 'btn small', '戻る');

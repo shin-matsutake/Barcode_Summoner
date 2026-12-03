@@ -13,11 +13,11 @@ export const summonSeKey = (luckTier, unique = false) => `se/summon_0${unique ? 
 export const BATTLE_TRACKS = 9;   // BGM_01〜BGM_09
 export const battleBgmKey = n => `BGM/BGM_0${n}`;
 export const pickBattleN = (prev = 0, rand = Math.random) => { let n; do n = 1 + Math.floor(rand() * BATTLE_TRACKS); while (n === prev && BATTLE_TRACKS > 1); return n; };
-// 画面ごとのBGM。null＝いま鳴っている曲のまま。チュートリアル（物語とバトル）は ccl
+// 画面ごとのBGM。null＝いま鳴っている曲のまま。チュートリアルの物語は ccl、チュートリアルのバトルは BGM_01
 export function bgmFor(screen, params = {}) {
   if (screen === 'soundGate') return null;
   if (screen === 'story') return 'BGM/ccl';   // いまの物語は、チュートリアルだけ（タワーの物語ができたら、tower_talk を使い分ける）
-  if (screen === 'match') return params.kind === 'tutorial' ? 'BGM/ccl' : 'battle';
+  if (screen === 'match') return params.kind === 'tutorial' ? battleBgmKey(1) : 'battle';   // チュートリアルのバトルは BGM_01（物語の ccl から切り替わる）。ほかのバトルは、9曲からランダム
   if (screen === 'tower' || screen === 'towerRoster' || screen === 'towerAdd') return 'BGM/tower';
   if (screen === 'select' && params.mode !== 'code') return 'BGM/tower';   // タワーの出撃えらび
   return 'BGM/Menu';
@@ -30,7 +30,7 @@ export const setVolumeSource = fn => { volSource = fn; };
 export const setLiveVolume = (k, v) => { live[k] = v; applyBgm(); };   // オプションでスライダーを動かしているあいだ
 export const clearLiveVolume = () => { live = {}; };
 const vol = k => Math.max(0, Math.min(1, ((live[k] != null ? live[k] : (volSource() || {})[k]) || 0) / 100));
-export const setSound = v => { on = !!v; if (on) ac(); applyBgm(); };
+export const setSound = v => { on = !!v; if (on) { ac(); preloadSe([INTRO_SE.on, INTRO_SE.vs]); } applyBgm(); };
 
 const HAS = typeof window !== 'undefined' && typeof Audio !== 'undefined';
 const fileUrl = key => `sound/${key}.mp3`;
@@ -57,6 +57,10 @@ export async function playSe(key) {
     g.gain.value = vol('se'); s.buffer = b; s.connect(g); g.connect(c.destination); s.start();
   } catch (e) { /* 音が鳴らなくても、ゲームは続ける */ }
 }
+// バトルに入る演出の効果音：ON＝キャラクターが現れるとき、VS＝「VS」の文字が出るとき（ファイルは、sound/se/ON.mp3・VS.mp3。大文字）
+export const INTRO_SE = { on: 'se/ON', vs: 'se/VS' };
+// 先に読み込んでおく（初めて鳴らすときの遅れを、なくす）。ファイルがなくても、何も起きない
+export function preloadSe(keys) { if (!HAS) return; for (const k of keys) { try { buffer(k); } catch (e) { /* なくても、続ける */ } } }
 export const playAttackSe = (type, dmg, maxHp) => playSe(attackSeKey(type, damageTier(dmg, maxHp)));
 export const playSummonSe = (luckTier, unique) => playSe(summonSeKey(luckTier, unique));
 

@@ -28,11 +28,22 @@ JA_EL = {v: k for k, v in EL_JA.items()}
 TY_JA = {'phys': '物理', 'mag': '魔法'}
 ST = ['HP', '攻撃', '魔攻', '速さ', '物耐', '魔耐']
 S_MON, S_SKL, S_UNI = 'モンスター', '共通技', '固有モンスター'
+<<<<<<< Updated upstream
 UNI_SHEETS = [S_UNI, '通常モンスター(0-99)', '技一覧', '固有技の一覧', 'ID対応表（旧→新）']
+=======
+S_SIZE, S_IDMAP = '通常モンスター(0-99)', 'ID対応表（旧→新）'   # 古い形の管理表にだけある。新しい形では、取り込みのときに、道具が作る
+HIDDEN = ['技一覧', '固有技の一覧']   # 隠しシート：固有モンスターの入力欄の、プルダウンの元
+UNI_SHEETS = [S_UNI, S_SIZE, '技一覧', '固有技の一覧', S_IDMAP]   # 古い形（17シート）の管理表を読むときの、元のシート
+>>>>>>> Stashed changes
 TOWER_SHEETS = ['ステージ', '敵チーム', '固有モンスター(準備中)', '強さの目安', '確認(自動)', '敵の一覧(自動)']
 RENAME = {'固有：使い方': '使い方', 'タワー：使い方': '使い方'}   # 管理表の中の名前 → 元のExcelでの名前
 HASH_COL = '照合値（自動）'
 JSONS = ['monsters', 'skills', 'uniques', 'tower']
+<<<<<<< Updated upstream
+=======
+S_FLOOR = '階層ごとの敵（自動）'
+VISIBLE = ['使い方', S_MON, S_SKL, S_UNI, 'ステージ', '敵チーム', '強さの目安', S_FLOOR]   # 見えるシート（隠しシートは HIDDEN）
+>>>>>>> Stashed changes
 HEAD = PatternFill('solid', fgColor='1F4E79'); HF = Font(bold=True, color='FFFFFF'); GRAY = PatternFill('solid', fgColor='E3E3E3')
 
 
@@ -74,12 +85,22 @@ def copy_sheet(src, wb, name):
 def write_monsters(wb):
     M = jload('data/monsters.json')['monsters']
     ws = wb.create_sheet(S_MON)
+<<<<<<< Updated upstream
     ws.append(['ID', '名前', '属性', '初期HP', '初期攻撃', '初期魔法攻撃', '初期SPD', '物理耐性', '魔法耐性', '固有技名', '固有技の属性', '固有技の種別', '威力', '効果文', '説明文'])
     for m in M:
         u = m['unique']
         ws.append([f"M{m['id']:03d}", m['name'], EL_JA[m['el']], m['init']['hp'], m['init']['atk'], m['init']['mat'], m['init']['spd'], m['res']['phys'], m['res']['mag'],
                    u['name'], EL_JA[u['el']], TY_JA[u['type']], u['power'], u.get('text', ''), m.get('desc', '')])
     style_head(ws, 15, [8, 22, 6, 9, 9, 11, 9, 9, 9, 22, 9, 9, 7, 60, 60])
+=======
+    ws.append(['ID', '名前', '属性', '初期HP', '初期攻撃', '初期魔法攻撃', '初期SPD', '物理耐性', '魔法耐性', '固有技名', '固有技の属性', '固有技の種別', '威力', '効果文', '説明文', '大きさ'])
+    for m in M:
+        u = m['unique']
+        ws.append([f"M{m['id']:03d}", m['name'], EL_JA[m['el']], m['init']['hp'], m['init']['atk'], m['init']['mat'], m['init']['spd'], m['res']['phys'], m['res']['mag'],
+                   u['name'], EL_JA[u['el']], TY_JA[u['type']], u['power'], u.get('text', ''), m.get('desc', ''), m.get('size')])
+    style_head(ws, 16, [8, 22, 6, 9, 9, 11, 9, 9, 9, 22, 9, 9, 7, 60, 60, 10])
+    ws.cell(1, 16).comment = None
+>>>>>>> Stashed changes
 
 
 def write_skills(wb):
@@ -127,6 +148,7 @@ def build_unique_book(tmp):
     for r in range(2, ws.max_row + 1):
         m = byid.get(ws.cell(r, H['ID']).value)
         if not m: continue
+<<<<<<< Updated upstream
         if m.get('noTower'):   # タワーに出ない個体（召喚用だけ）は、タワー用を空欄にする（空欄＝タワーには出ない）
             for k in ['技A', '技B', '固有技の威力'] + ST: ws.cell(r, H[f'タワー：{k}']).value = None
         for ja, key in (('ストーリー', 'story'), ('召喚', 'ally')):
@@ -137,6 +159,30 @@ def build_unique_book(tmp):
         if m.get('warnFloor'): ws.cell(r, H['警告する階'], m['warnFloor'])
         if m.get('codeHash'):
             c = ws.cell(r, hc, m['codeHash']); c.number_format = '@'; c.fill = GRAY
+=======
+        base = None if m.get('noTower') else [nm(m['skills'][0]), nm(m['skills'][1]), m['unique']['power'], m['stats']['hp'], m['stats']['atk'], m['stats']['mat'], m['stats']['spd'], m['res']['phys'], m['res']['mag']]
+        if base is None:   # タワーに出ない個体（召喚用だけ）は、タワー用を空欄にする（空欄＝タワーには出ない）
+            for k in ['技A', '技B', '固有技の威力'] + ST: ws.cell(r, H[f'タワー：{k}']).value = None
+        # ストーリー用・召喚用：すべての項目を書く（調整のとき、実際の値が、そのまま見えるように）。タワー用と違うセルは、色がつく（あとで）
+        #   取り込みの道具は、空欄を「タワー用と同じ」として読むので、空欄にしても、動く
+        for ja, key in (('ストーリー', 'story'), ('召喚', 'ally')):
+            sc = m.get(key)
+            if not sc: continue
+            vals = [nm(sc['skills'][0]), nm(sc['skills'][1]), sc['power'], sc['stats']['hp'], sc['stats']['atk'], sc['stats']['mat'], sc['stats']['spd'], sc['res']['phys'], sc['res']['mag']]
+            for idx, (k, v) in enumerate(zip(['技A', '技B', '固有技の威力'] + ST, vals)):
+                ws.cell(r, H[f'{ja}：{k}']).value = v
+        if m.get('warnFloor'): ws.cell(r, H['警告する階'], m['warnFloor'])
+        if m.get('codeHash'):
+            c = ws.cell(r, hc, m['codeHash']); c.number_format = '@'; c.fill = GRAY
+    # ストーリー用・召喚用で、タワー用と違うセルに、色をつける（意図した違いが見え、直し忘れも見つけやすい）
+    from openpyxl.formatting.rule import FormulaRule
+    from openpyxl.utils import get_column_letter as L
+    orange = PatternFill('solid', bgColor='F8CBAD', fgColor='F8CBAD')
+    for ja in ('ストーリー', '召喚'):
+        for k in ['技A', '技B', '固有技の威力'] + ST:
+            sc, tc = L(H[f'{ja}：{k}']), L(H[f'タワー：{k}'])
+            ws.conditional_formatting.add(f'{sc}2:{sc}{ws.max_row}', FormulaRule(formula=[f'AND({sc}2<>"",{tc}2<>"",{sc}2<>{tc}2)'], fill=orange))
+>>>>>>> Stashed changes
     wb.save(p_new)
     return p_new
 
@@ -145,6 +191,7 @@ def write_guide(ws):
     lines = [
         ('バーコード・サモナー 管理表（1枚で、まとめて管理）', 'title'),
         ('', ''),
+<<<<<<< Updated upstream
         ('■ このファイルで管理するもの（シート）', 'h'),
         ('・モンスター：通常モンスター100体（No0〜99）。能力・固有技・説明文', ''),
         ('・共通技：共通技100種。属性・威力・効果の文・説明文', ''),
@@ -160,6 +207,23 @@ def write_guide(ws):
         ('2. python3 tests/master.py import 管理表.xlsx --dry-run　… お試し。何も書き込まず、いまのデータとの違いだけを見る。エラーは、どのシートのどの行かが出る。', ''),
         ('3. 違いが、思ったとおりなら、--dry-run を外して実行（--bump をつけると、データの版が1つ上がる）。', ''),
         ('4. npm test を実行して、全部通ることを確認する。', ''),
+=======
+        ('■ シート（見えるもの）', 'h'),
+        ('・モンスター：通常モンスター100体（No0〜99）。能力・固有技・説明文・大きさ（特大／大／中／小／極小。空欄＝特大）', ''),
+        ('・共通技：共通技100種。属性・威力・効果の文・説明文', ''),
+        ('・固有モンスター：固有モンスター（No100以上）。1体＝1行。場面は、タワー用（基本）／ストーリー用／召喚用。**ストーリー用・召喚用も、全部の値を書く**（調整のとき、実際の値が見える）。**タワー用と違うセルは、オレンジ色**になる（意図した違いか、タワー用だけ直して直し忘れていないか、確認する）。空欄にすると「タワー用と同じ」として取り込まれる（召喚用のステータス6項目だけは、召喚できる個体では、必ず書く）。13桁のコードも、ここ', ''),
+        ('・ステージ／敵チーム／強さの目安：タワー（階層と敵）。階層ごとの強さの目安も、ここ', ''),
+        ('・階層ごとの敵（自動）：階層×パターンを、1行にまとめた一覧（敵の名前と属性・通過率・判定）。★＝固有モンスター。直さない（直すのは、ステージ・敵チーム）', ''),
+        ('・別のまま：台本（ストーリー）＝python3 tests/import_story.py。図鑑の説明文＝data/dex.json', ''),
+        ('■ 隠しシート（直さない）：技一覧・固有技の一覧（固有モンスターの入力欄の、プルダウンの元）', 'h'),
+        ('', ''),
+        ('■ 直し方（流れ）', 'h'),
+        ('1. この管理表の、直したいセルを直す。「（自動）」と、隠しシートは、直さない。', ''),
+        ('2. python3 tests/master.py import 管理表.xlsx --dry-run　… お試し。何も書き込まず、いまのデータとの違いだけを見る。エラーは、どのシートのどの行かが出る。', ''),
+        ('3. 違いが、思ったとおりなら、--dry-run を外して実行（--bump をつけると、データの版が1つ上がる）。', ''),
+        ('4. ステージ・敵チームを直したら、python3 tests/master.py refresh 管理表.xlsx で、「階層ごとの敵（自動）」を書き直す（20秒ほど）。', ''),
+        ('5. npm test を実行して、全部通ることを確認する。', ''),
+>>>>>>> Stashed changes
         ('', ''),
         ('■ 13桁の固有コードについて（大事）', 'h'),
         ('・コードは、この管理表の「固有モンスター」シートにだけ入れる。ゲームのデータには、照合用の値（ハッシュ）だけが入る。この管理表は、GitHubに上げない。', ''),
@@ -172,15 +236,23 @@ def write_guide(ws):
         ('', ''),
         ('■ 注意', 'h'),
         ('・パスワードをかけたファイルは、取り込みの道具も、私（Claude）も、読めません。パスワードなしのコピーを使ってください。', ''),
+<<<<<<< Updated upstream
         ('・シートの名前は、変えないでください（取り込みが、名前で探します）。', ''),
     ]
     for i, (t, k) in enumerate(lines, 1):
         c = ws.cell(i, 1, t); c.alignment = Alignment(wrap_text=True, vertical='top')
+=======
+        ('・シートの名前と、1行目の見出しは、変えないでください（取り込みが、名前で探します）。', ''),
+    ]
+    for i, (t, k) in enumerate(lines, 1):
+        c = ws.cell(i, 1, t.replace('**', '')); c.alignment = Alignment(wrap_text=True, vertical='top')
+>>>>>>> Stashed changes
         if k == 'title': c.font = Font(bold=True, size=14)
         elif k == 'h': c.font = Font(bold=True, size=11, color='1F4E79')
     ws.column_dimensions['A'].width = 150
 
 
+<<<<<<< Updated upstream
 S_FLOOR = '階層ごとの敵（自動）'
 
 
@@ -191,10 +263,33 @@ def write_floor_summary(tw, wb):
     info = {}
     for r in C.iter_rows(min_row=8, values_only=True):
         if isinstance(r[0], (int, float)): info[(int(r[0]), int(r[1]))] = (r[2] == '○', r[3])
+=======
+def write_floor_summary(tw, wb, placeholder=False):
+    """階層ごとに、敵の顔ぶれと、通過率・判定（きびしめ／ちょうどよい／やさしめ）を、1行（階層×パターン）にまとめたシート（自動。直さない）。tw＝敵の強さを測ったあとのタワーのブック"""
+    idx = wb.index(wb[S_FLOOR]) if S_FLOOR in wb.sheetnames else len(wb.sheetnames)
+    if S_FLOOR in wb.sheetnames: wb.remove(wb[S_FLOOR])
+    ws = wb.create_sheet(S_FLOOR, idx)
+    ws['A1'] = '階層ごとの敵（自動）：階層×パターンを、1行にまとめた一覧。★＝固有モンスター／（控え）＝持ち込むだけで、戦わない。直さないでください（直すのは、「ステージ」「敵チーム」。直したら、python3 tests/master.py refresh 管理表.xlsx で、書き直す）。'
+    ws['A1'].font = Font(bold=True)
+    if placeholder or tw is None:
+        ws['A3'] = 'まだ、作られていません。python3 tests/master.py refresh 管理表.xlsx を実行してください（敵の強さを測って、この表を作ります）。'; ws.column_dimensions['A'].width = 120; return ws
+    L, C = tw['敵の一覧(自動)'], tw['確認(自動)']
+    lo_n, hi_n, lo_b, hi_b = C['B4'].value, C['C4'].value, C['B5'].value, C['C5'].value   # 判定の範囲（通常の階層・ボスの階層）
+    layers = [C.cell(6, c).value for c in range(10, 15)]
+    info = {}
+    for r in C.iter_rows(min_row=8, values_only=True):
+        if not isinstance(r[0], (int, float)): continue
+        boss = r[2] == '○'; rate = None
+        if r[8] in layers and r[9 + layers.index(r[8])] is not None: rate = float(r[9 + layers.index(r[8])])
+        lo, hi = (lo_b, hi_b) if boss else (lo_n, hi_n)
+        verdict = '' if rate is None else ('きびしめ' if rate < lo else 'やさしめ' if rate > hi else 'ちょうどよい')
+        info[(int(r[0]), int(r[1]))] = (boss, r[3], r[8], rate, verdict)
+>>>>>>> Stashed changes
     groups = {}
     for r in L.iter_rows(min_row=4, values_only=True):
         if isinstance(r[0], (int, float)): groups.setdefault((int(r[0]), int(r[1])), []).append(r)
     width = max([len(v) for v in groups.values()] or [3])
+<<<<<<< Updated upstream
     ws = wb.create_sheet(S_FLOOR, wb.index(wb['確認(自動)']))
     ws['A1'] = '階層ごとの敵（自動）：階層×パターンを、1行にまとめた一覧。★＝固有モンスター／（控え）＝持ち込むだけで、戦わない。直さないでください（直すのは、「ステージ」「敵チーム」）。'
     ws['A1'].font = Font(bold=True)
@@ -210,6 +305,25 @@ def write_floor_summary(tw, wb):
         ws.append(row)
     for i, w in enumerate([6, 8, 6, 12] + [26] * width, 1): ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
     ws.freeze_panes = 'E4'
+=======
+    ws.append([]); ws.append(['階層', 'パターン', 'ボス', '持ち込み/戦う', '想定する層', '通過率', '判定'] + [f'{i}体目' for i in range(1, width + 1)])
+    for c in range(1, width + 8):
+        x = ws.cell(3, c); x.fill = HEAD; x.font = HF; x.alignment = Alignment(horizontal='center', vertical='center')
+    fills = {'きびしめ': 'F8CBAD', 'やさしめ': 'BDD7EE', 'ちょうどよい': 'C6E0B4'}
+    for (st, pt), mem in sorted(groups.items()):
+        boss, bf, layer, rate, verdict = info.get((st, pt), (False, '', '', None, ''))
+        row = [st, pt, '○' if boss else '', bf, layer, rate, verdict]
+        for m in sorted(mem, key=lambda x: x[2]):
+            row.append(f"{'★' if str(m[4]).startswith('M') else ''}{m[5]}（{m[6]}）" + ('' if m[3] == '○' else '（控え）'))
+        ws.append(row)
+        r = ws.max_row
+        ws.cell(r, 6).number_format = '0%'
+        if verdict: ws.cell(r, 7).fill = PatternFill('solid', fgColor=fills[verdict])
+    ws.cell(ws.max_row + 2, 1, f'判定の範囲（通過率）：通常の階層 {lo_n:.0%}〜{hi_n:.0%}／ボスの階層 {lo_b:.0%}〜{hi_b:.0%}（外れると、きびしめ・やさしめ）。範囲を変えたいときは、tests/tower_xlsx.py の確認シートの初期値を直す。')
+    for i, w in enumerate([6, 8, 6, 12, 10, 8, 12] + [26] * width, 1): ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    ws.freeze_panes = 'H4'
+    return ws
+>>>>>>> Stashed changes
 
 
 def stage_dir(tmp):
@@ -228,16 +342,28 @@ def rate_tower_book(tower_path, tmp):
 
 
 def refresh(master):
+<<<<<<< Updated upstream
     """管理表の「敵の一覧(自動)」「確認(自動)」を、いまのタワーのシート（管理表の中）の内容で、書き直す"""
+=======
+    """管理表の「階層ごとの敵（自動）」を、いまの「ステージ」「敵チーム」の内容で、書き直す（敵の強さを測るので、20秒ほどかかる）"""
+>>>>>>> Stashed changes
     with tempfile.TemporaryDirectory() as tmp:
         paths = split(master, tmp)
         rate_tower_book(paths['twr'], tmp)
         tw = openpyxl.load_workbook(paths['twr']); wb = open_book(master)
+<<<<<<< Updated upstream
         for n in ('確認(自動)', '敵の一覧(自動)'):
             i = wb.index(wb[n]); wb.remove(wb[n]); dst = copy_sheet(tw[n], wb, n); wb.move_sheet(dst, offset=i - wb.index(dst))
         write_floor_summary(tw, wb)
         wb.save(master)
     print('書き直しました：階層ごとの敵（自動）・確認(自動)・敵の一覧(自動)')
+=======
+        for n in ('確認(自動)', '敵の一覧(自動)'):   # 古い形（17シート）の管理表には、この2枚もある
+            if n in wb.sheetnames: i = wb.index(wb[n]); wb.remove(wb[n]); dst = copy_sheet(tw[n], wb, n); wb.move_sheet(dst, offset=i - wb.index(dst))
+        write_floor_summary(tw, wb)
+        wb.save(master)
+    print('書き直しました：階層ごとの敵（自動）')
+>>>>>>> Stashed changes
 
 
 def export(out):
@@ -247,6 +373,7 @@ def export(out):
         write_guide(wb.create_sheet('使い方'))
         write_monsters(wb); write_skills(wb)
         up = openpyxl.load_workbook(build_unique_book(tmp))
+<<<<<<< Updated upstream
         for n in UNI_SHEETS: copy_sheet(up[n], wb, n)
         copy_sheet(up['使い方'], wb, '固有：使い方')
         tp = os.path.join(tmp, 'tower.xlsx')
@@ -258,10 +385,26 @@ def export(out):
         if '--no-rate' not in sys.argv: write_floor_summary(tw, wb)
         wb.save(out)
     print(f'作りました：{out}（シート {len(wb.sheetnames)}）。13桁のコードは、まだ空です（照合値は入っています）。GitHubには、上げないでください')
+=======
+        for n in [S_UNI] + HIDDEN: copy_sheet(up[n], wb, n)
+        tp = os.path.join(tmp, 'tower.xlsx')
+        subprocess.run([sys.executable, os.path.join(HERE, 'tower_xlsx.py'), 'template', tp], check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+        rate = '--no-rate' not in sys.argv
+        if rate: rate_tower_book(tp, tmp)   # 敵の強さを測って、通過率と判定を出す（20秒ほど）
+        tw = openpyxl.load_workbook(tp)
+        for n in ['ステージ', '敵チーム', '強さの目安']: copy_sheet(tw[n], wb, n)
+        write_floor_summary(tw if rate else None, wb, placeholder=not rate)
+        wb._sheets = [wb[n] for n in VISIBLE + HIDDEN]
+        for n in HIDDEN: wb[n].sheet_state = 'hidden'
+        wb.active = 0
+        wb.save(out)
+    print(f'作りました：{out}（見えるシート {len(VISIBLE)}・隠しシート {len(HIDDEN)}）。13桁のコードは、まだ空です（照合値は入っています）。GitHubには、上げないでください')
+>>>>>>> Stashed changes
 
 
 # ====================================== 取り込み（管理表 → data/）======================================
 def split(master, tmp):
+<<<<<<< Updated upstream
     wb = open_book(master)
     optional = {'使い方', '固有：使い方', 'タワー：使い方', '固有モンスター(準備中)', '確認(自動)', '敵の一覧(自動)'}   # 説明・自動で作られるシートは、なくてもよい（Excelの修復で消えても、取り込める）
     miss = [n for n in [S_MON, S_SKL] + UNI_SHEETS + ['ステージ', '敵チーム', '強さの目安'] if n not in wb.sheetnames]
@@ -273,6 +416,41 @@ def split(master, tmp):
             if n in wb.sheetnames: copy_sheet(wb[n], b, RENAME.get(n, n))
             elif n in optional: b.create_sheet(RENAME.get(n, n))   # なくなった説明シートは、空のシートで代わりにする
         paths[key] = os.path.join(tmp, f'{key}.xlsx'); b.save(paths[key])
+=======
+    """管理表 → これまでの取り込みの道具が読む形（モンスター／共通技／固有モンスター／タワーの、4つのブック）に分ける。
+    新しい形（8シート）では、通常モンスターの大きさ・ID対応表・タワーの自動シートを、ここで作る。古い形（17シート）の管理表も読める"""
+    wb = open_book(master)
+    miss = [n for n in [S_MON, S_SKL, S_UNI, 'ステージ', '敵チーム', '強さの目安'] + HIDDEN if n not in wb.sheetnames]
+    if miss: sys.exit('管理表に、次のシートがありません（名前を変えていませんか？）：' + '、'.join(miss))
+    paths = {}
+    def book(key, build):
+        b = openpyxl.Workbook(); b.remove(b.active); build(b)
+        paths[key] = os.path.join(tmp, f'{key}.xlsx'); b.save(paths[key])
+    book('mon', lambda b: copy_sheet(wb[S_MON], b, S_MON))
+    book('skl', lambda b: copy_sheet(wb[S_SKL], b, S_SKL))
+    def uni(b):
+        for n in [S_UNI] + HIDDEN: copy_sheet(wb[n], b, n)
+        if S_SIZE in wb.sheetnames: copy_sheet(wb[S_SIZE], b, S_SIZE)   # 古い形
+        else:   # 新しい形：「モンスター」シートの「大きさ」列から、「通常モンスター(0-99)」を作る
+            ms = wb[S_MON]; H = {c.value: c.column for c in ms[1] if c.value}
+            if '大きさ' not in H: sys.exit('「モンスター」シートに、「大きさ」の列がありません')
+            z = b.create_sheet(S_SIZE); z.append(['No', '名前', '属性', '画像', '大きさ（記入）', '倍率'])
+            for r in range(2, ms.max_row + 1):
+                mid = str(ms.cell(r, 1).value or '')
+                if re.fullmatch(r'M\d{3}', mid): z.append([int(mid[1:]), ms.cell(r, 2).value, ms.cell(r, 3).value, mid + '_F.png', ms.cell(r, H['大きさ']).value, None])
+        if S_IDMAP in wb.sheetnames: copy_sheet(wb[S_IDMAP], b, S_IDMAP)
+        else:
+            d = b.create_sheet(S_IDMAP); d.append(['旧ID', '新ID'])
+            for k, v in jload(os.path.join(ROOT, 'data', 'unique_id_map.json')).items(): d.append([int(k), v])
+        b.create_sheet('使い方')
+    book('uni', uni)
+    def twr(b):
+        for n in ['ステージ', '敵チーム', '強さの目安']: copy_sheet(wb[n], b, n)
+        for n in ['使い方', '固有モンスター(準備中)', '確認(自動)', '敵の一覧(自動)']:   # 説明・自動で作られるシート。空のシートで、代わりにする（古い形の管理表では、元のシートを使う）
+            if n in wb.sheetnames: copy_sheet(wb[n], b, n)
+            else: b.create_sheet(n)
+    book('twr', twr)
+>>>>>>> Stashed changes
     return paths
 
 

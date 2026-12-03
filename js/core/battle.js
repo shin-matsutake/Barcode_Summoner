@@ -1,5 +1,10 @@
+<<<<<<< Updated upstream
 import { beats, weakAgainst, CONFIG as C } from './rules.js?v=20261126-2';
 export { CONFIG } from './rules.js?v=20261126-2';
+=======
+import { beats, weakAgainst, CONFIG as C } from './rules.js?v=20261126-6';
+export { CONFIG } from './rules.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 export function rageMult(turn) {
   return turn < C.RAGE_START ? 1 : 1.5 + C.RAGE_STEP * (turn - C.RAGE_START);

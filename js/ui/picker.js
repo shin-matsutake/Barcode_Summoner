@@ -1,4 +1,5 @@
 // モンスターを1体選ぶ画面（ストックから／召喚＝カメラか番号／ランダム）
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { portrait, elemIcon } from './portrait.js?v=20261126-2';
 import { isValidCheckDigit } from '../core/jan.js?v=20261126-2';
@@ -6,6 +7,15 @@ import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-2';
 import { randomJan } from './summon.js?v=20261126-2';
 import { cameraPanel } from './scanner.js?v=20261126-2';
 import { toast } from './dialog.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { portrait, elemIcon } from './portrait.js?v=20261126-6';
+import { isValidCheckDigit } from '../core/jan.js?v=20261126-6';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-6';
+import { randomJan } from './summon.js?v=20261126-6';
+import { cameraPanel } from './scanner.js?v=20261126-6';
+import { toast } from './dialog.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 // 戻り値：{ jan } または null（やめた）
 export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], title = '仲間を選ぶ' } = {}) {

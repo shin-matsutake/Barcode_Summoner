@@ -1,4 +1,5 @@
 // 召喚（番号の入力）・召喚の演出・モンスターの詳細（確認／ニックネーム）
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
 import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
@@ -10,6 +11,20 @@ import { inRoster } from './roster.js?v=20261126-2';
 import { findJan } from './summonFx.js?v=20261126-2';
 import { chipsOfJan } from './quality.js?v=20261126-2';
 import { cameraPanel } from './scanner.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
+import { isValidCheckDigit } from '../core/jan.js?v=20261126-6';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-6';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261126-6';
+import { createFighter } from '../core/battle.js?v=20261126-6';
+import { inRoster } from './roster.js?v=20261126-6';
+import { findJan } from './summonFx.js?v=20261126-6';
+import { chipsOfJan } from './quality.js?v=20261126-6';
+import { cameraPanel } from './scanner.js?v=20261126-6';
+import { skillList } from './monsterInfo.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 const KIND = ['技A', '技B', '固有'];
 const TYPE = { phys: '物理', mag: '魔法' };
@@ -149,15 +164,7 @@ export function detail(root, ctx, { jan, isNew = false, story = null }) {
   [['HP', f.maxHp], ['攻撃', f.base.atk], ['魔法攻撃', f.base.mat], ['SPD', f.base.spd], ['物理耐性', pct(p.res.phys)], ['魔法耐性', pct(p.res.mag)]]
     .forEach(([l, v]) => { const c = h('div', 'stat'); c.append(h('span', '', l), h('b', '', String(v))); st.append(c); });
 
-  const sk = h('div', 'detail-skills');
-  p.slots.forEach((s, i) => {
-    const c = h('div', 'panel dskill' + (s.kind === 'U' ? ' uniq' : ''));
-    c.style.setProperty('--el', EL[s.el].c);
-    const t = h('div', 'sk-head');
-    t.append(h('span', 'sk-kind', KIND[i]), h('b', 'sk-name', s.name), h('span', 'sk-pow', `威力 ${s.power}`));
-    c.append(t, h('div', 'sk-meta', `${EL[s.el].ja}属性・${TYPE[s.type]}`), h('div', 'dtext', s.text));
-    sk.append(c);
-  });
+  const sk = skillList(p);   // 技の表記は、バトルの技ボタンと同じ（左端の色・属性のアイコン・物理／魔法の札・威力）
   body.append(head, st, sk);
 
   const foot = h('div', 'detail-foot');

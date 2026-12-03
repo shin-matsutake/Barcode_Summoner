@@ -1,5 +1,6 @@
 // 図鑑の画面。モンスター100種（召喚したら登録。まだなら「？」）と、data/dex.json の entries（登場人物など）
 //   一覧の絵は、画面に入ったときに読み込む（100枚をいっぺんに読まない）
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
 import { ensureDexSeed } from './summonFx.js?v=20261126-2';
@@ -9,6 +10,17 @@ import { chipsOfSpecies, chip } from './quality.js?v=20261126-2';
 import { analyzeAny } from '../unique.js?v=20261126-2';
 import { createFighter } from '../core/battle.js?v=20261126-2';
 import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
+import { ensureDexSeed } from './summonFx.js?v=20261126-6';
+import { STAT_RULES } from '../core/jan.js?v=20261126-6';
+import { dexCounts, dexComplete, SPECIES_TOTAL } from '../dex.js?v=20261126-6';
+import { chipsOfSpecies, chip } from './quality.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { createFighter } from '../core/battle.js?v=20261126-6';
+import { statsGrid, skillList, skillCard } from './monsterInfo.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 const pad = n => String(n).padStart(3, '0');
 const KIND_JA = { character: '登場人物', reward: '報酬', special: '特別なモンスター' };
@@ -116,9 +128,7 @@ export function dexScreen(root, ctx) {
       const x = h('div', 'stat'); x.append(h('span', '', `${label}のはば`), h('b', '', `${lo}〜${hi}`)); st.append(x);
     }
     for (const [label, v] of [['物理耐性', m.res.phys], ['魔法耐性', m.res.mag]]) { const x = h('div', 'stat'); x.append(h('span', '', label), h('b', '', `${Math.round(v * 100)}%`)); st.append(x); }
-    const u = m.unique, sk = h('div', 'panel dskill uniq'); sk.style.setProperty('--el', EL[u.el].c);
-    const t = h('div', 'sk-head'); t.append(h('span', 'sk-kind', '固有'), h('b', 'sk-name', u.name), h('span', 'sk-pow', `威力 ${u.power}`));
-    sk.append(t, h('div', 'sk-meta', `${EL[u.el].ja}属性・${TYPE[u.type]}`), h('div', 'dtext', u.text || ''));
+    const sk = skillCard({ ...m.unique, kind: 'U' }, '固有');   // バトルの技ボタンと同じ表記
     c.append(head, st, sk);
     overlay(`No.${pad(id)}`, c);
   }

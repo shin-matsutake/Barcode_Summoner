@@ -1,6 +1,7 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
+<<<<<<< Updated upstream
 import { h, today } from './dom.js?v=20261126-2';
 import { dialog, confirmDialog } from './dialog.js?v=20261126-2';
 import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
@@ -13,6 +14,20 @@ import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorNa
 import { fullMessage, releaseCompanion } from './roster.js?v=20261126-2';
 import { summonLabel } from '../net/session.js?v=20261126-2';
 import { preloadMonsters } from './portrait.js?v=20261126-2';
+=======
+import { h, today } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { createFighter } from '../core/battle.js?v=20261126-6';
+import { pickMonster } from './picker.js?v=20261126-6';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-6';
+import { stageOf } from '../data.js?v=20261126-6';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261126-6';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261126-6';
+import { summonLabel } from '../net/session.js?v=20261126-6';
+import { preloadMonsters } from './portrait.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';

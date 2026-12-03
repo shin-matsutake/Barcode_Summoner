@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
 import { portrait } from './portrait.js?v=20261126-2';
@@ -20,6 +21,30 @@ import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-2';
 import { soundGate } from './soundGate.js?v=20261126-2';
 import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-2';
 import { BUILD } from '../version.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-6';
+import { portrait } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { TOWER_NAME } from '../towerRules.js?v=20261126-6';
+import { match } from './matchView.js?v=20261126-6';
+import { select } from './select.js?v=20261126-6';
+import { tower, auto } from './modes.js?v=20261126-6';
+import { hotSetup, hotPlay } from './hotView.js?v=20261126-6';
+import { story } from './storyView.js?v=20261126-6';
+import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261126-6';
+import { summon, detail } from './summon.js?v=20261126-6';
+import { summonFx } from './summonFx.js?v=20261126-6';
+import { dexScreen } from './dexView.js?v=20261126-6';
+import { chipsOfJan } from './quality.js?v=20261126-6';
+import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261126-6';
+import { teamCodeMake } from './teamcodeView.js?v=20261126-6';
+import { battleMenu, simSetup } from './simView.js?v=20261126-6';
+import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-6';
+import { soundGate } from './soundGate.js?v=20261126-6';
+import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-6';
+import { BUILD } from '../version.js?v=20261126-6';
+>>>>>>> Stashed changes
 
 const TITLE = 'バーコード・サモナー';
 
@@ -240,7 +265,7 @@ function tutorial(root, ctx) {
   wrap.append(backBar(ctx, 'チュートリアル'));
   const list = h('div', 'list'), acts = ctx.data.story.acts, done = ctx.store.get().tutorial.done;
   list.append(h('p', 'sub', '遊び方を、物語といっしょに学べます。'));
-  const TOTAL = 4, names = ['第一幕', '第二幕', '第三幕', '第四幕'];
+  const TOTAL = 3, names = ['第一幕', '第二幕', '第三幕'];   // チュートリアルは、三幕まで
   for (let n = 0; n < TOTAL; n++) {
     const a = acts[n], seen = a && done.includes(a.id);
     const b = h('button', 'panel stage' + (a ? '' : ' locked') + (seen ? ' done' : '')), info = h('div', 'info');

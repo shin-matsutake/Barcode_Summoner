@@ -1,5 +1,10 @@
+<<<<<<< Updated upstream
 import { h } from './dom.js?v=20261126-2';
 import { setBg, getBg } from './bg.js?v=20261126-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { setBg, getBg } from './bg.js?v=20261126-6';
+>>>>>>> Stashed changes
 const layer = () => document.getElementById('dialog');
 
 // メッセージのダイアログ。押されたボタンの value を返す（自動で閉じたときは null）
