@@ -1,10 +1,6 @@
 // バトルに入る演出：画面が光り、左右からモンスターが現れて、「VS」→「BATTLE START」
 //   playIntro(root, { left:{ monster, label }, right:{ monster, label }, fx }) → 終わると解決する Promise。タップで飛ばせる
 //   fx が false（オプションの「バトル演出」オフ）のときや、「動きを減らす」設定のときは、短い静止表示
-<<<<<<< Updated upstream
-import { h } from './dom.js?v=20261126-2';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261126-2';
-=======
 import { h } from './dom.js?v=20261126-6';
 import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261126-6';
 import { playSe, INTRO_SE } from '../audio.js?v=20261126-6';
@@ -13,7 +9,6 @@ import { playSe, INTRO_SE } from '../audio.js?v=20261126-6';
 //   on：キャラクターが現れるとき（右が0.15秒、左が0.3秒に現れる。それぞれが現れるときに、1回ずつ＝2回。1回にするなら [150]）／vs：「VS」の文字が出るとき
 //   静止表示（バトル演出オフ・「動きを減らす」）のときは、すぐ ON、少しあとに VS
 export const INTRO_SE_AT = { on: [150, 300], vs: 800, stillOn: 0, stillVs: 300 };
->>>>>>> Stashed changes
 
 const card = (side, { monster, label }) => {
   const c = h('div', `bi-side ${side}`), box = h('div', 'bi-card');

@@ -1,13 +1,7 @@
 // 保存。localStorage のキーは barcodeSummoner_v1。使えない環境ではその場かぎり（メモリのみ）で動く。
-<<<<<<< Updated upstream
-import { ROSTER_MAX, defaultTower, normalizeTower } from './towerRules.js?v=20261126-2';
-import { emptyDex, normalizeDex } from './dex.js?v=20261126-2';
-import { normProfile } from './profile.js?v=20261126-2';
-=======
 import { ROSTER_MAX, defaultTower, normalizeTower } from './towerRules.js?v=20261126-6';
 import { emptyDex, normalizeDex } from './dex.js?v=20261126-6';
 import { normProfile } from './profile.js?v=20261126-6';
->>>>>>> Stashed changes
 const KEY = 'barcodeSummoner_v1';
 const SCHEMA = 1;
 export { ROSTER_MAX };   // タワーの仲間の最大数

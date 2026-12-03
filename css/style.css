@@ -685,8 +685,6 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .prof-pic .ph i{display:block;width:34%;aspect-ratio:1;border-radius:50%;background:rgba(120,170,200,.45)}
 .prof-pic .ph b{display:block;width:64%;height:34%;border-radius:40% 40% 0 0;background:rgba(120,170,200,.45)}
 .prof-pic .no{position:absolute;left:4px;top:2px;font-size:11px;opacity:.8}
-<<<<<<< Updated upstream
-=======
 
 /* バトルのメッセージの「物理」「魔法」の札（技ボタンの札と同じ色） */
 .msg .tbadge,.m2 .tbadge,#mid .tbadge{margin-right:4px;font-size:12px;padding:1px 7px;vertical-align:1px}
@@ -710,4 +708,3 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .aff-dlg .aff-big .aff-pair-ar{width:56px}
 .aff-dlg .aff-note{font-size:11px;margin:6px 0 6px}
 .aff-dlg .dlg-btns .btn{width:auto;min-width:0;padding:6px 18px;font-size:14px;margin:0 auto}
->>>>>>> Stashed changes

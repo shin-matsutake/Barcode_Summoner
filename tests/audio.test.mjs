@@ -57,8 +57,6 @@ t('BGMの音量：小さい側を細かく。1はほぼ無音、100でも、い�
   assert(Math.abs(A.bgmGainFor(100) - 0.6) < 1e-9); assert.equal(A.bgmGainFor(999), A.bgmGainFor(100)); assert.equal(A.bgmGainFor('x'), 0);
 });
 
-<<<<<<< Updated upstream
-=======
 t('バトル開始演出の効果音：ON（キャラクターが現れる）とVS（VSの文字）。ファイル名は、sound/se/ON.mp3・VS.mp3（大文字）', () => {
   assert.deepEqual(A.INTRO_SE, { on: 'se/ON', vs: 'se/VS' });
   assert.equal(typeof A.preloadSe, 'function'); A.preloadSe(['se/ON', 'se/VS']);   // 音の環境がなくても、落ちない
@@ -73,5 +71,4 @@ t('バトル開始演出の効果音を鳴らす時刻は、css/style.css の動
   assert(INTRO_SE_AT.stillOn < INTRO_SE_AT.stillVs, '静止表示では、ON → VS の順');
 });
 
->>>>>>> Stashed changes
 console.log(`\n${n} tests passed`);

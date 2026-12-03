@@ -1,17 +1,4 @@
 // CPUタワーのステージ一覧と、オートバトル（CPU同士の観戦。旧クイックバトル）
-<<<<<<< Updated upstream
-import { h } from './dom.js?v=20261126-2';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { createFighter } from '../core/battle.js?v=20261126-2';
-import { pickMonster } from './picker.js?v=20261126-2';
-import { DEFAULT_AI } from './ai.js?v=20261126-2';
-import { aiPicker } from './aiPicker.js?v=20261126-2';
-import { story } from './dialog.js?v=20261126-2';
-import { resetButton } from './roster.js?v=20261126-2';
-import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261126-2';
-import { stageOf, randomTeamIdx } from '../data.js?v=20261126-2';
-=======
 import { h } from './dom.js?v=20261126-6';
 import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
 import { analyzeAny } from '../unique.js?v=20261126-6';
@@ -23,7 +10,6 @@ import { story } from './dialog.js?v=20261126-6';
 import { resetButton } from './roster.js?v=20261126-6';
 import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261126-6';
 import { stageOf, randomTeamIdx } from '../data.js?v=20261126-6';
->>>>>>> Stashed changes
 
 function backBar(ctx, title) {
   const bar = h('header', 'bar'), b = h('button', 'btn small', '戻る');

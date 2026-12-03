@@ -1,16 +1,9 @@
 // 右上の歯車ボタン →「かんたん設定」。画面を離れずに、音・音量・バトルの速さ・物語のオートの速さを直せる。
 // バトル中も、止めずに、動いたまま。変更は、その場で保存する（オプション画面の「決定」は、いらない）。オプション画面と最初の画面では、出さない。
-<<<<<<< Updated upstream
-import { h } from './dom.js?v=20261126-2';
-import { setSound, soundOn, setLiveVolume, clearLiveVolume, playSe } from '../audio.js?v=20261126-2';
-
-const HIDE = new Set(['options', 'soundGate']);
-=======
 import { h } from './dom.js?v=20261126-6';
 import { setSound, soundOn, setLiveVolume, clearLiveVolume, playSe } from '../audio.js?v=20261126-6';
 
 const HIDE = new Set(['options', 'soundGate', 'top']);   // 歯車（かんたん設定）を出さない画面。トップ画面には、「オプション」のボタンがあるので、不要
->>>>>>> Stashed changes
 let btn = null;
 
 // 歯車の形（8つの歯と、まんなかの穴）

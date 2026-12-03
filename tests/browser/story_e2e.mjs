@@ -1,8 +1,4 @@
-<<<<<<< Updated upstream
-// ブラウザでの通し確認（npm test には入れていない）：二幕の召喚（失敗→やり直し→成功）・三幕の名前入力・プロフィール・模擬戦の決着。
-=======
 // ブラウザでの通し確認（npm test には入れていない）：二幕の召喚（失敗→やり直し→成功）・三幕の名前入力・プロフィール・模擬戦の決着。版の文字（?v=）は、js/version.js の BUILD に合わせる。
->>>>>>> Stashed changes
 // 使い方：プロジェクトの一番上で `python3 -m http.server 8123` を起動したまま（同じコマンドの中で）、`node tests/browser/story_e2e.mjs`。Playwright と Chromium の場所は、この環境のもの（/opt/npm-tools・/opt/pw-browsers）。root と版（?v=）は、必要なら書き換える。
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import fs from 'node:fs';
@@ -11,11 +7,7 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-124
 const pg = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 })).newPage();
 const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errs.push('console: ' + m.text()); });
 await pg.goto('http://localhost:8123/index.html'); await pg.waitForTimeout(1500);
-<<<<<<< Updated upstream
-const M = '/js/main.js?v=20261126-2';
-=======
 const M = '/js/main.js?v=20261126-6';
->>>>>>> Stashed changes
 const go = (n, p = {}) => pg.evaluate(async ([M, n, p]) => { (await import(M)).go(n, p); }, [M, n, p]);
 const snap = async n => { await pg.waitForTimeout(500); await pg.screenshot({ path: `/home/claude/work/shots/${n}.png` }); };
 const screen = () => pg.evaluate(() => document.getElementById('app')?.dataset.screen);
@@ -54,21 +46,13 @@ await snap('s4_name_dialog');
 await pg.evaluate(() => { const i = document.querySelector('.name-input'); i.value = 'リクあいうえおかきくけこ'; i.dispatchEvent(new Event('input', { bubbles: true })); });
 say('入力は10文字まで', await pg.evaluate(() => document.querySelector('.name-input').value));
 await clickText('^決定$'); await pg.waitForTimeout(800);
-<<<<<<< Updated upstream
-say('名前が保存された', await pg.evaluate(async () => (await import('/js/storage.js?v=20261126-2')).get().profile.name));
-=======
 say('名前が保存された', await pg.evaluate(async () => (await import('/js/storage.js?v=20261126-6')).get().profile.name));
->>>>>>> Stashed changes
 await snap('s5_after_name');
 const shown = await pg.evaluate(() => document.body.innerText); say('「リクあいうえおかきく…です」が出た', shown.includes('リクあいうえおか'));
 // ---- プロフィール（オプション）
 await go('options'); await pg.waitForTimeout(600); await snap('s6_options');
 await pg.evaluate(() => document.querySelectorAll('.prof-pic')[2].click());
-<<<<<<< Updated upstream
-say('立ち絵3を選んだ', await pg.evaluate(async () => (await import('/js/storage.js?v=20261126-2')).get().profile.portrait));
-=======
 say('立ち絵3を選んだ', await pg.evaluate(async () => (await import('/js/storage.js?v=20261126-6')).get().profile.portrait));
->>>>>>> Stashed changes
 // ---- 三幕の模擬戦（負ける組み合わせで、やり直し／ギブアップを確認）
 const bt = story.acts[2].battle;
 await go('match', { kind: 'tutorial', act: 'act3', mineJans: ['M101'], foeJans: ['M100@story'], ai: '策士', labels: bt.labels, mustWin: true, endTitle: bt.endTitle, endText: bt.endText });
@@ -87,10 +71,6 @@ await clickText('^ギブアップ$|^つづきへ$'); await pg.waitForTimeout(800
 say('ギブアップ（または勝ち）のあとの文', await pg.evaluate(() => document.querySelector('.dlg')?.textContent.replace(/\s+/g, ' ')));
 await snap('s8_giveup_end'); await clickText('^OK$|^とじる$|^つづき|^はい$|閉じる'); await pg.waitForTimeout(800);
 say('幕の終了後に、チュートリアル一覧へ', await screen());
-<<<<<<< Updated upstream
-say('三幕が、見終わった扱い', await pg.evaluate(async () => (await import('/js/storage.js?v=20261126-2')).get().tutorial.done.join()));
-=======
 say('三幕が、見終わった扱い', await pg.evaluate(async () => (await import('/js/storage.js?v=20261126-6')).get().tutorial.done.join()));
->>>>>>> Stashed changes
 console.log(log.join('\n')); console.log('errors:', JSON.stringify(errs.slice(0, 6)));
 await b.close();

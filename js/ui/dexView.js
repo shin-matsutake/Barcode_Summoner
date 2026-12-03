@@ -1,16 +1,5 @@
 // 図鑑の画面。モンスター100種（召喚したら登録。まだなら「？」）と、data/dex.json の entries（登場人物など）
 //   一覧の絵は、画面に入ったときに読み込む（100枚をいっぺんに読まない）
-<<<<<<< Updated upstream
-import { h } from './dom.js?v=20261126-2';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
-import { ensureDexSeed } from './summonFx.js?v=20261126-2';
-import { STAT_RULES } from '../core/jan.js?v=20261126-2';
-import { dexCounts, dexComplete, SPECIES_TOTAL } from '../dex.js?v=20261126-2';
-import { chipsOfSpecies, chip } from './quality.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { createFighter } from '../core/battle.js?v=20261126-2';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
-=======
 import { h } from './dom.js?v=20261126-6';
 import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
 import { ensureDexSeed } from './summonFx.js?v=20261126-6';
@@ -20,7 +9,6 @@ import { chipsOfSpecies, chip } from './quality.js?v=20261126-6';
 import { analyzeAny } from '../unique.js?v=20261126-6';
 import { createFighter } from '../core/battle.js?v=20261126-6';
 import { statsGrid, skillList, skillCard } from './monsterInfo.js?v=20261126-6';
->>>>>>> Stashed changes
 
 const pad = n => String(n).padStart(3, '0');
 const KIND_JA = { character: '登場人物', reward: '報酬', special: '特別なモンスター' };

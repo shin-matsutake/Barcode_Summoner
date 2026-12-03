@@ -1,27 +1,3 @@
-<<<<<<< Updated upstream
-import { h } from './dom.js?v=20261126-2';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
-import { portrait } from './portrait.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { TOWER_NAME } from '../towerRules.js?v=20261126-2';
-import { match } from './matchView.js?v=20261126-2';
-import { select } from './select.js?v=20261126-2';
-import { tower, auto } from './modes.js?v=20261126-2';
-import { hotSetup, hotPlay } from './hotView.js?v=20261126-2';
-import { story } from './storyView.js?v=20261126-2';
-import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261126-2';
-import { summon, detail } from './summon.js?v=20261126-2';
-import { summonFx } from './summonFx.js?v=20261126-2';
-import { dexScreen } from './dexView.js?v=20261126-2';
-import { chipsOfJan } from './quality.js?v=20261126-2';
-import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261126-2';
-import { teamCodeMake } from './teamcodeView.js?v=20261126-2';
-import { battleMenu, simSetup } from './simView.js?v=20261126-2';
-import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-2';
-import { soundGate } from './soundGate.js?v=20261126-2';
-import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-2';
-import { BUILD } from '../version.js?v=20261126-2';
-=======
 import { h } from './dom.js?v=20261126-6';
 import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-6';
 import { portrait } from './portrait.js?v=20261126-6';
@@ -44,7 +20,6 @@ import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-6';
 import { soundGate } from './soundGate.js?v=20261126-6';
 import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-6';
 import { BUILD } from '../version.js?v=20261126-6';
->>>>>>> Stashed changes
 
 const TITLE = 'バーコード・サモナー';
 
