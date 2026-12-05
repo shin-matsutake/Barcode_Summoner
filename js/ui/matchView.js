@@ -1,21 +1,41 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261126-2';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261126-2';
-import { enterStage } from './modes.js?v=20261126-2';
-import { preloadMonsters } from './portrait.js?v=20261126-2';
-import { playIntro } from './battleIntro.js?v=20261126-2';
-import { stageOf } from '../data.js?v=20261126-2';
-import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261126-2';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { beats } from '../core/rules.js?v=20261126-2';
-import { Rng } from '../core/rng.js?v=20261126-2';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261126-2';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261126-2';
-import { chooseSlot } from './ai.js?v=20261126-2';
-import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261126-2';
-import { withName } from '../profile.js?v=20261126-2';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261126-2';
+<<<<<<< HEAD
+import { h, sleep, today } from './dom.js?v=20261203-2';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261203-2';
+import { enterStage } from './modes.js?v=20261203-2';
+import { preloadMonsters } from './portrait.js?v=20261203-2';
+import { playIntro } from './battleIntro.js?v=20261203-2';
+import { stageOf } from '../data.js?v=20261203-2';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-2';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-2';
+import { analyzeAny } from '../unique.js?v=20261203-2';
+import { beats } from '../core/rules.js?v=20261203-2';
+import { Rng } from '../core/rng.js?v=20261203-2';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-2';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-2';
+import { chooseSlot } from './ai.js?v=20261203-2';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-2';
+import { withName } from '../profile.js?v=20261203-2';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-2';
+=======
+import { h, sleep, today } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261126-6';
+import { enterStage } from './modes.js?v=20261126-6';
+import { preloadMonsters } from './portrait.js?v=20261126-6';
+import { playIntro } from './battleIntro.js?v=20261126-6';
+import { stageOf } from '../data.js?v=20261126-6';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261126-6';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { beats } from '../core/rules.js?v=20261126-6';
+import { Rng } from '../core/rng.js?v=20261126-6';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261126-6';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261126-6';
+import { chooseSlot } from './ai.js?v=20261126-6';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261126-6';
+import { withName } from '../profile.js?v=20261126-6';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -103,16 +123,10 @@ export function match(root, ctx, params) {
   arena.append(sides.b, sides.a, mid, warn, turnBox);
   // 相性図：通常のバトルは、右上に小さい図（押すと大きい図）。横並びバトルは、右上に「相性」ボタン
   let affOpen = false;
-  async function showAffinity() {
+  async function showAffinity() {   // 相性図を開いても、制限時間も、バトルの進みも、止めない（背景は透けていて、バトルが見える）
     if (affOpen || !alive) return; affOpen = true;
-    const stopIt = !pvp;   // 開いている間は、時間を止める（リンクバトルは、相手を待たせないよう、止めない）
-    let remain = tLeft, wasLocked = locked, wasPaused = paused;
-    if (stopIt) { stopTimer(); locked = true; paused = true; }
     await openAffinity();
     affOpen = false;
-    if (!alive || !stopIt) return;
-    paused = wasPaused; if (!paused) waiters.splice(0).forEach(r => r());
-    locked = wasLocked; if (!watch && !wasLocked) startTimer(allowedSlots(fa(), s.battle.turn), remain);
   }
   if (watch) top.append(affinityButton(showAffinity));
   else { arena.append(affinityMini(showAffinity)); arena.classList.add('has-aff'); }   // メッセージは自分の絵の下半分に重ねる。ターンは左上、相打ちの警告は右上に重ねる（場所を節約）
@@ -130,7 +144,7 @@ export function match(root, ctx, params) {
   root.append(bt);
 
   // メッセージは2行固定。引数は、文字列、または [{t:文字, c:色}] の配列（技名を属性の色にするため）
-  const fillLine = (el, parts) => { el.replaceChildren(); for (const p of (Array.isArray(parts) ? parts : [{ t: String(parts) }])) { const sp = h('span', '', p.t); if (p.c) sp.style.color = p.c; el.append(sp); } };
+  const fillLine = (el, parts) => { el.replaceChildren(); for (const p of (Array.isArray(parts) ? parts : [{ t: String(parts) }])) { const sp = h('span', p.badge ? `tbadge tb-${p.badge}` : '', p.t); if (p.c) sp.style.color = p.c; el.append(sp); } };
   const say = (l1, l2 = '') => { fillLine(m1, l1); fillLine(m2, l2); };
   const fa = () => s.fighters[M];
   const gate = async () => { while (paused && alive) await new Promise(r => waiters.push(r)); };
@@ -317,8 +331,13 @@ export function match(root, ctx, params) {
         case 'revive': { const o = e.who === 'a' ? 'b' : 'a'; say(`${nm(e.who)}は倒れずに復活した！`, `HPが${e.hp}に回復　${nm(o)}のHPが半分に`); setHp(e.who, e.hp, view[e.who]); setHp(o, e.foeHp, view[o]); break; }
         case 'hit': {
           const tgt = e.who === 'a' ? 'b' : 'a', hi = e.type ? { type: e.type, el: e.el } : hitInfo(e), c = EL[hi.el].c;
-          if (e.counter) say(`${nm(e.who)}の反撃！`, `${TYPE[hi.type]}攻撃　${e.dmg}ダメージ`);
-          else say(e.copy ? [{ t: `${nm(e.who)}は` }, { t: e.skill, c }, { t: e.extra ? 'の追加攻撃もコピー！' : 'をコピー！' }] : [{ t: `${nm(e.who)}の` }, { t: e.skill, c }, { t: e.extra ? 'の追加攻撃！' : '！' }], `${e.fixed ? '' : TYPE[hi.type] + '攻撃　'}${e.dmg}ダメージ${e.fixed ? '' : affinityNote(tgt, hi.el)}`);
+<<<<<<< HEAD
+          const dmgLine = (rest = '') => (e.fixed ? [{ t: `${e.dmg}ダメージ` }] : [{ t: `${TYPE[hi.type]}攻撃`, c: hi.type === 'mag' ? '#8fa8ff' : '#f0a24a' }, { t: `　${e.dmg}ダメージ${rest}` }]);   // 物理・魔法は、技の札と同じ色の文字だけで出す（枠なし）
+=======
+          const dmgLine = (rest = '') => (e.fixed ? [{ t: `${e.dmg}ダメージ` }] : [{ t: TYPE[hi.type], badge: hi.type }, { t: `攻撃　${e.dmg}ダメージ${rest}` }]);   // 物理・魔法は、技の札と同じ色の札で出す
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
+          if (e.counter) say(`${nm(e.who)}の反撃！`, dmgLine());
+          else say(e.copy ? [{ t: `${nm(e.who)}は` }, { t: e.skill, c }, { t: e.extra ? 'の追加攻撃もコピー！' : 'をコピー！' }] : [{ t: `${nm(e.who)}の` }, { t: e.skill, c }, { t: e.extra ? 'の追加攻撃！' : '！' }], dmgLine(e.fixed ? '' : affinityNote(tgt, hi.el)));
           await advance(e.who);
           if (seTotal.has(ei)) playAttackSe(hi.type, seTotal.get(ei), view[tgt].maxHp);
           hitFx(tgt, e.dmg, hi.type, c); setHp(tgt, e.foeHp, view[tgt]); break;
@@ -376,7 +395,7 @@ export function match(root, ctx, params) {
         if (c === 'again') return ctx.go('match', { ...params });
       }
       ctx.store.update(st => { if (!st.tutorial.done.includes(params.act)) st.tutorial.done.push(params.act); });
-      await dialog({ title: params.endTitle || '第一幕 おわり', text: params.endText || 'バトルの流れを、体験できました。\nこの先は、これから追加されます。' });
+      await dialog({ title: params.endTitle || '第一幕 おわり', text: params.endText || 'バトルの流れを、体験できました。\n続きは、次の幕で読めます。' });
       return ctx.go('tutorial');
     }
     if (params.kind === 'auto') {
@@ -413,13 +432,12 @@ export function match(root, ctx, params) {
   }
 
   menuBtn.onclick = async () => {
-    stopTimer(); const remain = tLeft, wasLocked = locked; locked = true; const wasPaused = paused; paused = true;
+    const wasPaused = paused; paused = true;   // 演出（動き）は止める。制限時間は、止めない（時間切れになったら、演出が止まったまま、技が決まり、メニューを閉じたあと動き出す）
     const quit = await confirmDialog(watch ? '観戦をやめて、戻りますか？' : 'バトルをやめて、戻りますか？', watch ? 'やめる' : 'ギブアップ', '続ける');
     if (quit && pvp) { alive = false; stopTimer(); clearInterval(connTimer); waiters.splice(0).forEach(r => r()); await pvp.session.bye('forfeit'); ctx.pvp = null; return ctx.go('top'); }
     if (quit && params.kind === 'tower') ctx.store.update(st => afterBattle(st.tower, { stage: params.stage, won: false }));   // ギブアップも、負けと同じ扱い
     if (quit) { alive = false; waiters.splice(0).forEach(r => r()); return ctx.go(params.kind === 'auto' ? 'auto' : params.kind === 'hotseat' ? 'hotSetup' : params.kind === 'code' ? 'simSetup' : params.kind === 'tutorial' ? 'tutorial' : 'tower'); }
     paused = wasPaused; if (!paused) waiters.splice(0).forEach(r => r());
-    locked = wasLocked; if (!watch && !wasLocked && alive) startTimer(allowedSlots(fa(), s.battle.turn), remain);
   };
 
   showFighter('a', s.fighters.a); showFighter('b', s.fighters.b);

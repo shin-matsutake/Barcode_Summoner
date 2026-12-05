@@ -250,7 +250,7 @@ def read_workbook(path):
         if s in stages: errs.append(f'{S_STAGE} {r}行：階層{s}が重複しています')
         if not 1 <= bring <= 5: errs.append(f'階層{s}：持ち込みは1〜5です（{bring}）')
         if not 1 <= fight <= bring: errs.append(f'階層{s}：戦う数は、1以上、持ち込み数以下です（持ち込み{bring}・戦う{fight}）')
-        if s >= 5 and fight > 3: warns.append(f'階層{s}：戦う数が{fight}です。仕様は、階層5以降も、相手は3体です（4体以上にできる仕組みは、ミッションなどのために、残してあります）。意図したものか、確認してください')
+        if s >= 5 and fight != 3: errs.append(f'階層{s}：戦う数が{fight}です。仕様は、階層5以降は、どこまで行っても、相手は3体です（戦う数は、3にしてください。持ち込み数は、3以上）')   # 仕様：エラーにして、取り込ませない
         if ai not in AI_LABELS: errs.append(f'階層{s}：敵のAIは1〜4です（{ai}）')
         target = v(7)
         if isinstance(target, (int, float)) and target > 1: target = target / 100

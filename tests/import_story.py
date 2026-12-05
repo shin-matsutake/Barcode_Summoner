@@ -1,6 +1,6 @@
 # Excel（台本）→ data/story.json
 # 使い方: python3 tests/import_story.py <台本.xlsx または .xlsb> [出力ファイル(省略時 data/story.json)] [--sheets 二幕,三幕] [--merge] [--bump]
-#   --sheets … 読み込むシートの名前（省略時は「一幕」だけ）。幕の番号は、シートの名前で決まる（一幕＝act1、二幕＝act2、三幕＝act3、四幕＝act4）
+#   --sheets … 読み込むシートの名前（省略時は「一幕」だけ）。幕の番号は、シートの名前で決まる（一幕＝act1、二幕＝act2、三幕＝act3。チュートリアルは三幕まで）
 #   --merge  … いまの story.json に、読み込んだ幕だけを、入れ替え・追加する（ほかの幕と、登場人物は、残す）。省略すると、読み込んだ幕だけの story.json になる
 #   --bump   … version.json の番号を1つ上げる（端末に古いデータが残らないように）
 # .xlsb（Excelバイナリ形式）も読める（pyxlsb が要る：pip install pyxlsb）
@@ -21,10 +21,10 @@ DISPLAY = {'ボク': '{名前}', 'オウサマ': '王様', 'センセイ': '先�
 BATTLE = {
     '一幕': {'mine': ['6759900504500'], 'foe': ['1033836826208'], 'ai': 1, 'labels': {'a': 'ボク', 'b': 'ノマン'}},   # ボク＝シャドウウルフ、ノマン＝エアーゴブリン。4000回の試算：お互いランダム59%、ダメージを読む77%、平均約4.3ターン
     '三幕': {'mine': ['M101@ally'], 'foe': ['M100@story'], 'ai': '堅実', 'labels': {'a': '{名前}', 'b': 'メイ'}, 'mustWin': True,
-           'endTitle': '第三幕 おわり', 'endText': 'バトルの基本を、体験できました。\nこの先は、これから追加されます。'},   # もふもふカーバンクル（召喚用の設定）対 幼龍カーバンクル（ストーリー用の設定）
+           'endTitle': '第三幕 おわり', 'endText': 'バトルの基本を、体験できました。\nチュートリアルは、ここまでです。'},   # もふもふカーバンクル（召喚用の設定）対 幼龍カーバンクル（ストーリー用の設定）
 }
 SIDE = {'オウサマ': 'R', 'ノマン': 'R', 'バナド': 'R', 'ローレル': 'R', 'メイ': 'R', 'カール': 'R', 'フウマ': 'L', 'カゲツ': 'L', 'ミズキ': 'L', 'ダイチ': 'L', 'センセイ': 'L'}   # 立ち絵の位置（ボクは、立ち絵なし＝null）
-ACT_NO = {'一幕': 1, '二幕': 2, '三幕': 3, '四幕': 4}
+ACT_NO = {'一幕': 1, '二幕': 2, '三幕': 3}   # チュートリアルは、三幕まで
 EVENTS = {'名前を入力': 'name', '召喚モード起動': 'summon', '召喚失敗': 'summon_fail', '召喚成功': 'summon_ok'}
 norm_id = lambda s: re.sub(r'[^0-9A-Za-z]+', '_', str(s or '').strip()).strip('_')
 S = lambda v: ('' if v is None else str(v)).strip()
@@ -57,7 +57,7 @@ def parse_sheet(rows, name, cast):
             if who not in cast: cast[who] = {'display': DISPLAY.get(who, who), 'side': SIDE.get(who), 'role': S(r[3])}
             elif not cast[who].get('role'): cast[who]['role'] = S(r[3])
     n = ACT_NO.get(name)
-    if n is None: sys.exit(f'シート名「{name}」は、一幕・二幕・三幕・四幕のどれかにしてください')
+    if n is None: sys.exit(f'シート名「{name}」は、一幕・二幕・三幕のどれかにしてください')
     act_id, lines, used, notes = f'act{n}', [], set(), []
     for ri, r in enumerate(rows[header + 1:], header + 2):
         r = pad(r)

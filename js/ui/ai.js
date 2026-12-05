@@ -4,9 +4,15 @@
 //   ・数字 1〜4（古い書き方。tower.json など）：1 ランダム／2 威力重視／3 ダメージ予測／4 3に加えて、HPが減ると回復も考える
 //   ・性格の名前（12個。PERSONALITIES）：'脳筋'、'冷静' など。うっかり度（わざとミスをする割合）は、'冷静:30' のように、% で足す
 // tower.json の各ステージに "ai": 1〜4 または '脳筋' などを書くと、そのステージのCPUの考え方が変わる（なければ1）。
-import { allowedSlots, calcDamage, resolveTurn } from '../core/battle.js?v=20261126-2';
-import { beats } from '../core/rules.js?v=20261126-2';
-import { Rng } from '../core/rng.js?v=20261126-2';
+<<<<<<< HEAD
+import { allowedSlots, calcDamage, resolveTurn } from '../core/battle.js?v=20261203-2';
+import { beats } from '../core/rules.js?v=20261203-2';
+import { Rng } from '../core/rng.js?v=20261203-2';
+=======
+import { allowedSlots, calcDamage, resolveTurn } from '../core/battle.js?v=20261126-6';
+import { beats } from '../core/rules.js?v=20261126-6';
+import { Rng } from '../core/rng.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 export const AI_LABELS = ['ランダム', '威力重視', 'ダメージ予測', '慎重'];   // 古い数字（1〜4）の呼び名
 // 性格（12個）。text は、画面に出すひとこと説明

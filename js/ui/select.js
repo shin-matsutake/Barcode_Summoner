@@ -1,18 +1,35 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
-import { h, today } from './dom.js?v=20261126-2';
-import { dialog, confirmDialog } from './dialog.js?v=20261126-2';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { createFighter } from '../core/battle.js?v=20261126-2';
-import { pickMonster } from './picker.js?v=20261126-2';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
-import { stageOf } from '../data.js?v=20261126-2';
-import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261126-2';
-import { fullMessage, releaseCompanion } from './roster.js?v=20261126-2';
-import { summonLabel } from '../net/session.js?v=20261126-2';
-import { preloadMonsters } from './portrait.js?v=20261126-2';
+<<<<<<< HEAD
+import { h, today } from './dom.js?v=20261203-2';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-2';
+import { STOCK_MAX } from './stockCap.js?v=20261203-2';
+import { joinButtons, joinNote } from './stockCap.js?v=20261203-2';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-2';
+import { analyzeAny } from '../unique.js?v=20261203-2';
+import { createFighter } from '../core/battle.js?v=20261203-2';
+import { pickMonster } from './picker.js?v=20261203-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-2';
+import { stageOf } from '../data.js?v=20261203-2';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-2';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261203-2';
+import { summonLabel } from '../net/session.js?v=20261203-2';
+import { preloadMonsters } from './portrait.js?v=20261203-2';
+=======
+import { h, today } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { createFighter } from '../core/battle.js?v=20261126-6';
+import { pickMonster } from './picker.js?v=20261126-6';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-6';
+import { stageOf } from '../data.js?v=20261126-6';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261126-6';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261126-6';
+import { summonLabel } from '../net/session.js?v=20261126-6';
+import { preloadMonsters } from './portrait.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';
@@ -71,8 +88,8 @@ export function select(root, ctx, params) {
       const item = { jan: r.jan };
       if (!live && !stockOf(r.jan)) {
         const p = analyzeAny(r.jan, ctx.data), f = createFighter(p);
-        const c = await dialog({ title: '召喚！', text: `${p.monster.name}（${EL[p.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}`,
-          buttons: [{ label: 'やめる', value: 'x' }, { label: 'この子で戦う', value: 'once' }, { label: '仲間に加えて戦う', value: 'save', primary: true }] });
+        const c = await dialog({ title: '召喚！', text: `${p.monster.name}（${EL[p.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}${joinNote(ctx, pool, pool[i])}`,
+          buttons: joinButtons(ctx, pool, pool[i]) });
         if (c !== 'once' && c !== 'save') return;
         item.saveOnStart = c === 'save';
       }
@@ -196,7 +213,7 @@ export function select(root, ctx, params) {
       if (!isCode) ctx.store.update(s => startBattle(s.tower));   // 負けたあとの「魔界に戻せる」は、戦いが始まるまで
       if (isCode) {   // 「仲間に加えて戦う」を選んだ子を、ストックに保存する
         ctx.store.update(s => {
-          for (const it of pool) if (it && it.saveOnStart && !s.stock.some(x => x.jan === it.jan)) s.stock.push({ jan: it.jan, nick: '', date: today() });
+          for (const it of pool) if (it && it.saveOnStart && s.stock.length < STOCK_MAX && !s.stock.some(x => x.jan === it.jan)) s.stock.push({ jan: it.jan, nick: '', date: today() });
         });
         for (const it of pool) if (it) delete it.saveOnStart;   // 保存したので、やり直しのときに重ねて保存しない
       }

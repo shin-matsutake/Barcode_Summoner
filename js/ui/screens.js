@@ -1,25 +1,50 @@
-import { h } from './dom.js?v=20261126-2';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
-import { portrait } from './portrait.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { TOWER_NAME } from '../towerRules.js?v=20261126-2';
-import { match } from './matchView.js?v=20261126-2';
-import { select } from './select.js?v=20261126-2';
-import { tower, auto } from './modes.js?v=20261126-2';
-import { hotSetup, hotPlay } from './hotView.js?v=20261126-2';
-import { story } from './storyView.js?v=20261126-2';
-import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261126-2';
-import { summon, detail } from './summon.js?v=20261126-2';
-import { summonFx } from './summonFx.js?v=20261126-2';
-import { dexScreen } from './dexView.js?v=20261126-2';
-import { chipsOfJan } from './quality.js?v=20261126-2';
-import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261126-2';
-import { teamCodeMake } from './teamcodeView.js?v=20261126-2';
-import { battleMenu, simSetup } from './simView.js?v=20261126-2';
-import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-2';
-import { soundGate } from './soundGate.js?v=20261126-2';
-import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-2';
-import { BUILD } from '../version.js?v=20261126-2';
+<<<<<<< HEAD
+import { h } from './dom.js?v=20261203-2';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-2';
+import { portrait } from './portrait.js?v=20261203-2';
+import { analyzeAny } from '../unique.js?v=20261203-2';
+import { TOWER_NAME } from '../towerRules.js?v=20261203-2';
+import { match } from './matchView.js?v=20261203-2';
+import { select } from './select.js?v=20261203-2';
+import { tower, auto } from './modes.js?v=20261203-2';
+import { hotSetup, hotPlay } from './hotView.js?v=20261203-2';
+import { story } from './storyView.js?v=20261203-2';
+import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261203-2';
+import { summon, detail } from './summon.js?v=20261203-2';
+import { summonFx } from './summonFx.js?v=20261203-2';
+import { dexScreen } from './dexView.js?v=20261203-2';
+import { chipsOfJan } from './quality.js?v=20261203-2';
+import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261203-2';
+import { teamCodeMake } from './teamcodeView.js?v=20261203-2';
+import { battleMenu, simSetup } from './simView.js?v=20261203-2';
+import { pvpLobby, pvpSelect } from './pvpView.js?v=20261203-2';
+import { soundGate } from './soundGate.js?v=20261203-2';
+import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261203-2';
+import { RELEASE } from '../version.js?v=20261203-2';
+=======
+import { h } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-6';
+import { portrait } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { TOWER_NAME } from '../towerRules.js?v=20261126-6';
+import { match } from './matchView.js?v=20261126-6';
+import { select } from './select.js?v=20261126-6';
+import { tower, auto } from './modes.js?v=20261126-6';
+import { hotSetup, hotPlay } from './hotView.js?v=20261126-6';
+import { story } from './storyView.js?v=20261126-6';
+import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261126-6';
+import { summon, detail } from './summon.js?v=20261126-6';
+import { summonFx } from './summonFx.js?v=20261126-6';
+import { dexScreen } from './dexView.js?v=20261126-6';
+import { chipsOfJan } from './quality.js?v=20261126-6';
+import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261126-6';
+import { teamCodeMake } from './teamcodeView.js?v=20261126-6';
+import { battleMenu, simSetup } from './simView.js?v=20261126-6';
+import { pvpLobby, pvpSelect } from './pvpView.js?v=20261126-6';
+import { soundGate } from './soundGate.js?v=20261126-6';
+import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261126-6';
+import { BUILD } from '../version.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 const TITLE = 'バーコード・サモナー';
 
@@ -71,7 +96,7 @@ function top(root, ctx) {
     menu.append(b);
   }
   wrap.append(menu);
-  wrap.append(h('p', 'ver', `ver ${BUILD} ／ データ v${ctx.data.version}`));
+  wrap.append(h('p', 'ver', RELEASE));
   root.append(wrap);
 }
 
@@ -227,7 +252,7 @@ function options(root, ctx) {
   row.append(ex, im, rs, file);
   dataBox.append(row);
   if (ctx.store.isVolatile()) dataBox.append(h('p', 'sub warn', 'このブラウザでは保存できないため、閉じると消えます。'));
-  body.append(dataBox, h('p', 'ver', `ver ${BUILD} ／ データ v${ctx.data.version}`));
+  body.append(dataBox, h('p', 'ver', RELEASE));
   wrap.append(body);
   foot.append(apply); wrap.append(foot);
   refresh();
@@ -240,11 +265,12 @@ function tutorial(root, ctx) {
   wrap.append(backBar(ctx, 'チュートリアル'));
   const list = h('div', 'list'), acts = ctx.data.story.acts, done = ctx.store.get().tutorial.done;
   list.append(h('p', 'sub', '遊び方を、物語といっしょに学べます。'));
-  const TOTAL = 4, names = ['第一幕', '第二幕', '第三幕', '第四幕'];
+  const TOTAL = 3, names = ['第一幕', '第二幕', '第三幕'];   // チュートリアルは、三幕まで
   for (let n = 0; n < TOTAL; n++) {
     const a = acts[n], seen = a && done.includes(a.id);
     const b = h('button', 'panel stage' + (a ? '' : ' locked') + (seen ? ' done' : '')), info = h('div', 'info');
-    info.append(h('div', 'name', a ? (a.title || names[n]) : names[n]), h('div', 'sub', a ? `${a.lines.filter(l => !l.event).length}ページ` : 'まだ準備中です'));
+    info.append(h('div', 'name', a ? (a.title || names[n]) : names[n]));
+    if (!a) info.append(h('div', 'sub', 'まだ準備中です'));
     b.append(info, h('span', 'st-tag', a ? (seen ? '見た' : 'はじめる') : '準備中'));
     b.disabled = !a;
     if (a) b.onclick = () => ctx.go('story', { act: a.id });

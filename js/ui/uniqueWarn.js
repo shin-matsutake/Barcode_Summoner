@@ -1,7 +1,12 @@
 // 固有モンスターの召喚前の確認：タワーの進みが、管理表の「警告する階」に届いていないとき、1回だけ聞く
 // （ネタバレ防止のため、名前も条件も出さない。文は、全モンスター共通）
-import { dialog } from './dialog.js?v=20261126-2';
-import { uniqueEntryByCode } from '../unique.js?v=20261126-2';
+<<<<<<< HEAD
+import { dialog } from './dialog.js?v=20261203-2';
+import { uniqueEntryByCode } from '../unique.js?v=20261203-2';
+=======
+import { dialog } from './dialog.js?v=20261126-6';
+import { uniqueEntryByCode } from '../unique.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 export const EARLY_TEXT = 'いま召喚すると、物語やタワーの難易度が下がるおそれがあります。\n本当に召喚しますか？';
 

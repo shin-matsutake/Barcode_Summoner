@@ -1,17 +1,32 @@
 // クイックバトル：1台のスマホで、2人で対戦する（端末を渡しながら、選ぶ）
 //   ルール設定 → 1人目：持ち込み・作戦 → 渡す → 2人目：持ち込み・作戦 → 渡す → 1人目：出撃メンバー → 渡す → 2人目：出撃メンバー → オートバトル
 //   作戦＝CPUの考え方（威力重視・ダメージ予想など）。バトルは、2人の作戦で、自動で進む
-import { h, today } from './dom.js?v=20261126-2';
-import { dialog, confirmDialog } from './dialog.js?v=20261126-2';
-import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261126-2';
-import { analyzeAny } from '../unique.js?v=20261126-2';
-import { createFighter } from '../core/battle.js?v=20261126-2';
-import { pickMonster } from './picker.js?v=20261126-2';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
-import { DEFAULT_AI } from './ai.js?v=20261126-2';
-import { aiPicker } from './aiPicker.js?v=20261126-2';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261126-2';
-import { ruleLabel } from '../net/session.js?v=20261126-2';
+<<<<<<< HEAD
+import { h, today } from './dom.js?v=20261203-2';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-2';
+import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-2';
+import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261203-2';
+import { analyzeAny } from '../unique.js?v=20261203-2';
+import { createFighter } from '../core/battle.js?v=20261203-2';
+import { pickMonster } from './picker.js?v=20261203-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-2';
+import { DEFAULT_AI } from './ai.js?v=20261203-2';
+import { aiPicker } from './aiPicker.js?v=20261203-2';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261203-2';
+import { ruleLabel } from '../net/session.js?v=20261203-2';
+=======
+import { h, today } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261126-6';
+import { analyzeAny } from '../unique.js?v=20261126-6';
+import { createFighter } from '../core/battle.js?v=20261126-6';
+import { pickMonster } from './picker.js?v=20261126-6';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-6';
+import { DEFAULT_AI } from './ai.js?v=20261126-6';
+import { aiPicker } from './aiPicker.js?v=20261126-6';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261126-6';
+import { ruleLabel } from '../net/session.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 const bar = (title, onBack, sub) => {
   const b = h('header', 'bar'), back = h('button', 'btn small', '戻る'); back.onclick = onBack;
@@ -50,8 +65,8 @@ export function hotPlay(root, ctx) {
     const item = { jan: r.jan };
     if (!live && !stockOf(r.jan)) {
       const pr = analyzeAny(r.jan, ctx.data), f = createFighter(pr);
-      const c = await dialog({ title: '召喚！', text: `${pr.monster.name}（${EL[pr.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}`,
-        buttons: [{ label: 'やめる', value: 'x' }, { label: 'この子で戦う', value: 'once' }, { label: '仲間に加えて戦う', value: 'save', primary: true }] });
+      const c = await dialog({ title: '召喚！', text: `${pr.monster.name}（${EL[pr.monster.el].ja}属性）\nHP ${f.maxHp}／攻撃 ${f.base.atk}／魔法攻撃 ${f.base.mat}／SPD ${f.base.spd}${joinNote(ctx, pools.flat(), pools[p][i])}`,
+        buttons: joinButtons(ctx, pools.flat(), pools[p][i]) });
       if (c !== 'once' && c !== 'save') return;
       item.saveOnStart = c === 'save';
     }
@@ -82,7 +97,7 @@ export function hotPlay(root, ctx) {
   const next = () => { at++; sel = -1; if (at >= steps.length) return start(); draw(); };
 
   function start() {
-    ctx.store.update(s => { for (const pl of pools) for (const it of pl) if (it && it.saveOnStart && !s.stock.some(x => x.jan === it.jan)) s.stock.push({ jan: it.jan, nick: '', date: today() }); });
+    ctx.store.update(s => { for (const pl of pools) for (const it of pl) if (it && it.saveOnStart && s.stock.length < STOCK_MAX && !s.stock.some(x => x.jan === it.jan)) s.stock.push({ jan: it.jan, nick: '', date: today() }); });
     const team = p => parties[p].map(i => pools[p][i].jan);
     ctx.go('match', { kind: 'hotseat', watch: true, mineJans: team(0), foeJans: team(1), aiA: ai[0], ai: ai[1], labels: { a: '1人目', b: '2人目' } });
   }

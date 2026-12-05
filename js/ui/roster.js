@@ -1,17 +1,33 @@
 // タワーの仲間（枠はステージと同じ数で、最大5体。空き枠があれば召喚できる。魔界に戻せるのは、決まった機会だけ。ルールは js/towerRules.js）
 //  towerRoster … 仲間の一覧    towerAdd … 仲間を加える（カメラ（準備中）→ 番号入力／ストックから）
-import { h, today } from './dom.js?v=20261126-2';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-2';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261126-2';
-import { isValidCheckDigit } from '../core/jan.js?v=20261126-2';
-import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-2';
-import { confirmEarlySummon } from './uniqueWarn.js?v=20261126-2';
-import { createFighter } from '../core/battle.js?v=20261126-2';
-import { pickMonster } from './picker.js?v=20261126-2';
-import { cameraPanel } from './scanner.js?v=20261126-2';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261126-2';
-import { ROSTER_MAX, rosterCap, releaseInfo, releaseText, addToRoster, releaseFromRoster, defaultTower, floorName } from '../towerRules.js?v=20261126-2';
-import { stageOf } from '../data.js?v=20261126-2';
+<<<<<<< HEAD
+import { h, today } from './dom.js?v=20261203-2';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-2';
+import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-2';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-2';
+import { isValidCheckDigit } from '../core/jan.js?v=20261203-2';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-2';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-2';
+import { createFighter } from '../core/battle.js?v=20261203-2';
+import { pickMonster } from './picker.js?v=20261203-2';
+import { cameraPanel } from './scanner.js?v=20261203-2';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-2';
+import { ROSTER_MAX, rosterCap, releaseInfo, releaseText, addToRoster, releaseFromRoster, defaultTower, floorName } from '../towerRules.js?v=20261203-2';
+import { stageOf } from '../data.js?v=20261203-2';
+=======
+import { h, today } from './dom.js?v=20261126-6';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-6';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
+import { isValidCheckDigit } from '../core/jan.js?v=20261126-6';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261126-6';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261126-6';
+import { createFighter } from '../core/battle.js?v=20261126-6';
+import { pickMonster } from './picker.js?v=20261126-6';
+import { cameraPanel } from './scanner.js?v=20261126-6';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261126-6';
+import { ROSTER_MAX, rosterCap, releaseInfo, releaseText, addToRoster, releaseFromRoster, defaultTower, floorName } from '../towerRules.js?v=20261126-6';
+import { stageOf } from '../data.js?v=20261126-6';
+>>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 export const rosterOf = ctx => ctx.store.get().tower.roster;
 export const inRoster = (ctx, jan) => rosterOf(ctx).includes(jan);
@@ -68,14 +84,15 @@ export async function addCompanion(ctx, jan) {
   if (st) {
     if (!(await confirmDialog(`${info}\n\n${warn}`, '仲間に加える', 'やめる'))) return false;
   } else {
-    const c = await dialog({ title: '召喚！', text: `${info}\n\n${warn}\nストックにも保存すると、タワーが終わったあとも仲間として残ります。`,
-      buttons: [{ label: 'やめる', value: 'x' }, { label: 'タワーだけ', value: 'tower' }, { label: 'ストックにも', value: 'both', primary: true }] });
+    const full = stockFull(ctx.store.get());   // ストックが満員なら、タワーだけ
+    const c = await dialog({ title: '召喚！', text: `${info}\n\n${warn}\n` + (full ? `ストックがいっぱいです（${STOCK_MAX}体）。この子は、タワーだけの仲間になります。` : 'ストックにも保存すると、タワーが終わったあとも仲間として残ります。'),
+      buttons: [{ label: 'やめる', value: 'x' }, { label: 'タワーだけ', value: 'tower', primary: full }].concat(full ? [] : [{ label: 'ストックにも', value: 'both', primary: true }]) });
     if (c !== 'tower' && c !== 'both') return false;
     saveStock = c === 'both';
   }
   ctx.store.update(s => {
     addToRoster(s.tower, jan);
-    if (saveStock && !s.stock.some(x => x.jan === jan)) s.stock.push({ jan, nick: '', date: today() });
+    if (saveStock && s.stock.length < STOCK_MAX && !s.stock.some(x => x.jan === jan)) s.stock.push({ jan, nick: '', date: today() });
   });
   toast('仲間に加えました');
   return true;
