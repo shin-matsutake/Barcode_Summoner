@@ -8,19 +8,11 @@
 //   イベント（話者もセリフもない行。data/story.json の line.event）：name＝名前の入力／summon＝召喚画面を開く（失敗したら summon_fail〜summon_ok のセリフ→もう一度。成功したら summon_ok の次から）／scene＝場面転換（いまは、何もしない）
 //   名前：「{名前}」と、話者ボクの名前欄は、プレイヤーの名前（空欄なら「ボク」）。params：{ act, resume（この行から始める）, retryRow（召喚に失敗して戻ったとき。召喚の行の番号）}
 //   音声：sound/voice/<音声ID>.mp3 があれば、セリフに合わせて鳴らす（なければ、鳴らさない）
-<<<<<<< HEAD
 import { soundOn } from '../audio.js?v=20261203-2';
 import { h } from './dom.js?v=20261203-2';
 import { confirmDialog } from './dialog.js?v=20261203-2';
 import { withName } from '../profile.js?v=20261203-2';
 import { askName } from './nameDialog.js?v=20261203-2';
-=======
-import { soundOn } from '../audio.js?v=20261126-6';
-import { h } from './dom.js?v=20261126-6';
-import { confirmDialog } from './dialog.js?v=20261126-6';
-import { withName } from '../profile.js?v=20261126-6';
-import { askName } from './nameDialog.js?v=20261126-6';
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 const CHAR_MS = 32;   // 1文字が出る間隔（ミリ秒）
 

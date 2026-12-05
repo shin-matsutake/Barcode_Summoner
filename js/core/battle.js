@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 import { beats, weakAgainst, CONFIG as C } from './rules.js?v=20261203-2';
 export { CONFIG } from './rules.js?v=20261203-2';
-=======
-import { beats, weakAgainst, CONFIG as C } from './rules.js?v=20261126-6';
-export { CONFIG } from './rules.js?v=20261126-6';
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 export function rageMult(turn) {
   return turn < C.RAGE_START ? 1 : 1.5 + C.RAGE_STEP * (turn - C.RAGE_START);

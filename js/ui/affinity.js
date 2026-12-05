@@ -2,13 +2,8 @@
 //   ・小さい図：通常のバトルの右上に、いつも出す（押すと、大きい図が開く）
 //   ・大きい図：背景を透かして、バトルが見える。開いている間も、制限時間は止まらない（止めない）
 //   ・属性のアイコンは、images/elements/ の画像（portrait.js の elemIcon）。画像がなくても、色と漢字で出る
-<<<<<<< HEAD
 import { h } from './dom.js?v=20261203-2';
 import { elemIcon } from './portrait.js?v=20261203-2';
-=======
-import { h } from './dom.js?v=20261126-6';
-import { elemIcon } from './portrait.js?v=20261126-6';
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 // ふつうの4属性の並び（時計まわり）と、図の中の位置（%）
 export const RING = [['fire', 50, 15], ['wind', 85, 50], ['earth', 50, 85], ['water', 15, 50]];

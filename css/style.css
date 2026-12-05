@@ -692,11 +692,7 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .aff-mini{background:transparent}
 .aff-mini .aff{filter:drop-shadow(0 0 2px rgba(0,0,0,.85)) drop-shadow(0 0 5px rgba(0,0,0,.6))}
 #dialog .dlg-back.aff-back{background:rgba(2,7,13,.18)}
-<<<<<<< HEAD
 .aff-dlg,.aff-dlg.panel{background:rgba(6,16,28,.6) !important;border-radius:10px !important;border-color:transparent !important;box-shadow:none !important;backdrop-filter:none !important;clip-path:none !important}
-=======
-.aff-dlg,.aff-dlg.panel{background:transparent !important;border-color:transparent !important;box-shadow:none !important;backdrop-filter:none !important;clip-path:none !important}
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 .aff-dlg.panel::before,.aff-dlg.panel::after{display:none !important;background:none !important}   /* パネルの下地（::before）と飾り（::after）も、消す */
 .aff-dlg .dlg-title,.aff-dlg .aff-note{text-shadow:0 0 4px #000,0 0 8px #000}
 .aff-dlg .aff-big{filter:drop-shadow(0 0 3px rgba(0,0,0,.9)) drop-shadow(0 0 8px rgba(0,0,0,.7))}

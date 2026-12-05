@@ -1,5 +1,4 @@
 // 対人戦（オンライン）：pvpLobby＝部屋を作る／入る、pvpSelect＝持ち込み→出撃メンバー（それぞれ、相手と同時に確定）
-<<<<<<< HEAD
 import { h, today } from './dom.js?v=20261203-2';
 import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-2';
 import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-2';
@@ -11,18 +10,6 @@ import { statsGrid, skillList } from './monsterInfo.js?v=20261203-2';
 import { openRoom, netKind } from '../net/transport.js?v=20261203-2';
 import { createSession, ruleLabel } from '../net/session.js?v=20261203-2';
 import { formationPanel, summonPanel } from './ruleui.js?v=20261203-2';
-=======
-import { h, today } from './dom.js?v=20261126-6';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261126-6';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261126-6';
-import { analyzeAny } from '../unique.js?v=20261126-6';
-import { createFighter } from '../core/battle.js?v=20261126-6';
-import { pickMonster } from './picker.js?v=20261126-6';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261126-6';
-import { openRoom, netKind } from '../net/transport.js?v=20261126-6';
-import { createSession, ruleLabel } from '../net/session.js?v=20261126-6';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261126-6';
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 export const endPvp = ctx => { if (ctx.pvp) { try { ctx.pvp.session.close(); } catch (e) { /* 何もしない */ } ctx.pvp = null; } };
 

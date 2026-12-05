@@ -1,5 +1,4 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-<<<<<<< HEAD
 import { h, sleep, today } from './dom.js?v=20261203-2';
 import { dialog, confirmDialog, story } from './dialog.js?v=20261203-2';
 import { enterStage } from './modes.js?v=20261203-2';
@@ -17,25 +16,6 @@ import { chooseSlot } from './ai.js?v=20261203-2';
 import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-2';
 import { withName } from '../profile.js?v=20261203-2';
 import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-2';
-=======
-import { h, sleep, today } from './dom.js?v=20261126-6';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261126-6';
-import { enterStage } from './modes.js?v=20261126-6';
-import { preloadMonsters } from './portrait.js?v=20261126-6';
-import { playIntro } from './battleIntro.js?v=20261126-6';
-import { stageOf } from '../data.js?v=20261126-6';
-import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261126-6';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261126-6';
-import { analyzeAny } from '../unique.js?v=20261126-6';
-import { beats } from '../core/rules.js?v=20261126-6';
-import { Rng } from '../core/rng.js?v=20261126-6';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261126-6';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261126-6';
-import { chooseSlot } from './ai.js?v=20261126-6';
-import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261126-6';
-import { withName } from '../profile.js?v=20261126-6';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261126-6';
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -331,11 +311,7 @@ export function match(root, ctx, params) {
         case 'revive': { const o = e.who === 'a' ? 'b' : 'a'; say(`${nm(e.who)}は倒れずに復活した！`, `HPが${e.hp}に回復　${nm(o)}のHPが半分に`); setHp(e.who, e.hp, view[e.who]); setHp(o, e.foeHp, view[o]); break; }
         case 'hit': {
           const tgt = e.who === 'a' ? 'b' : 'a', hi = e.type ? { type: e.type, el: e.el } : hitInfo(e), c = EL[hi.el].c;
-<<<<<<< HEAD
           const dmgLine = (rest = '') => (e.fixed ? [{ t: `${e.dmg}ダメージ` }] : [{ t: `${TYPE[hi.type]}攻撃`, c: hi.type === 'mag' ? '#8fa8ff' : '#f0a24a' }, { t: `　${e.dmg}ダメージ${rest}` }]);   // 物理・魔法は、技の札と同じ色の文字だけで出す（枠なし）
-=======
-          const dmgLine = (rest = '') => (e.fixed ? [{ t: `${e.dmg}ダメージ` }] : [{ t: TYPE[hi.type], badge: hi.type }, { t: `攻撃　${e.dmg}ダメージ${rest}` }]);   // 物理・魔法は、技の札と同じ色の札で出す
->>>>>>> 3bb4b792f635112694a339b6e0d287fa35bf6fe6
           if (e.counter) say(`${nm(e.who)}の反撃！`, dmgLine());
           else say(e.copy ? [{ t: `${nm(e.who)}は` }, { t: e.skill, c }, { t: e.extra ? 'の追加攻撃もコピー！' : 'をコピー！' }] : [{ t: `${nm(e.who)}の` }, { t: e.skill, c }, { t: e.extra ? 'の追加攻撃！' : '！' }], dmgLine(e.fixed ? '' : affinityNote(tgt, hi.el)));
           await advance(e.who);
