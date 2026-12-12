@@ -1,7 +1,7 @@
 // 保存。localStorage のキーは barcodeSummoner_v1。使えない環境ではその場かぎり（メモリのみ）で動く。
-import { ROSTER_MAX, defaultTower, normalizeTower } from './towerRules.js?v=20261203-2';
-import { emptyDex, normalizeDex } from './dex.js?v=20261203-2';
-import { normProfile } from './profile.js?v=20261203-2';
+import { ROSTER_MAX, defaultTower, normalizeTower } from './towerRules.js?v=20261203-3';
+import { emptyDex, normalizeDex } from './dex.js?v=20261203-3';
+import { normProfile } from './profile.js?v=20261203-3';
 const KEY = 'barcodeSummoner_v1';
 const SCHEMA = 1;
 export { ROSTER_MAX };   // タワーの仲間の最大数
@@ -9,7 +9,7 @@ const defaults = () => ({
   schema: SCHEMA,
   stock: [],      // { jan:'13桁', nick:'ニックネーム', date:'2026-11-02' }
   fav: [],        // お気に入り（最大10体）のJANコード
-  options: { bgm: 50, se: 70, tempo: 'normal', fx: true, showFoeNick: true, autoSpeed: 'normal', storyAuto: false },   // autoSpeed：物語のオートの待ち時間（fast／normal／slow）。storyAuto：オートを入れたままにするか
+  options: { bgm: 50, se: 70, voice: 100, tempo: 'normal', fx: true, showFoeNick: true, autoSpeed: 'normal', storyAuto: false },   // autoSpeed：物語のオートの待ち時間（fast／normal／slow）。storyAuto：オートを入れたままにするか
   tower: defaultTower(),   // 中身と、仲間のルールは js/towerRules.js
   dex: emptyDex(),   // 図鑑の記録。中身は js/dex.js
   tutorial: { done: [] },   // 見終わった幕（'act1' など）

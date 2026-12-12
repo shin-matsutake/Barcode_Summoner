@@ -1,7 +1,7 @@
 // 右上の歯車ボタン →「かんたん設定」。画面を離れずに、音・音量・バトルの速さ・物語のオートの速さを直せる。
 // バトル中も、止めずに、動いたまま。変更は、その場で保存する（オプション画面の「決定」は、いらない）。オプション画面と最初の画面では、出さない。
-import { h } from './dom.js?v=20261203-2';
-import { setSound, soundOn, setLiveVolume, clearLiveVolume, playSe } from '../audio.js?v=20261203-2';
+import { h } from './dom.js?v=20261203-3';
+import { setSound, soundOn, setLiveVolume, clearLiveVolume, playSe } from '../audio.js?v=20261203-3';
 
 const HIDE = new Set(['options', 'soundGate', 'top']);   // 歯車（かんたん設定）を出さない画面。トップ画面には、「オプション」のボタンがあるので、不要
 let btn = null;
@@ -45,7 +45,8 @@ function openEasySettings(ctx) {
   box.append(
     row('音（この起動のあいだ）', seg([[true, '音を出す'], [false, '消音']], soundOn(), v => setSound(v)))[0],
     slider('BGM音量', 'bgm'),
-    slider('効果音の音量', 'se', '声（ボイス）の音量も、ここで変わります'),
+    slider('効果音の音量', 'se'),
+    slider('ボイス音量', 'voice', '物語の声の大きさ（効果音とは別）'),
     row('バトルの速さ', seg([['slowest', 'ゆっくり'], ['slow', 'じっくり'], ['normal', 'ふつう'], ['quick', 'はやい'], ['fast', '高速']], o.tempo || 'normal', v => set('tempo', v)))[0],
     row('物語のオートの速さ', seg([['fast', 'はやい'], ['normal', 'ふつう'], ['slow', 'ゆっくり']], o.autoSpeed || 'normal', v => set('autoSpeed', v)))[0]);
   const close = h('button', 'btn primary', 'とじる'); close.dataset.back = '1';

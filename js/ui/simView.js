@@ -1,14 +1,14 @@
 // 対戦する：battleMenu＝形式を選ぶ（リンクバトル／シミュレーション）、simSetup＝シミュレーション（コンピュータ戦）の条件
-import { h } from './dom.js?v=20261203-2';
-import { toast } from './dialog.js?v=20261203-2';
-import { portrait, elemIcon } from './portrait.js?v=20261203-2';
-import { analyzeAny } from '../unique.js?v=20261203-2';
-import { parseTeam } from '../core/teamcode.js?v=20261203-2';
-import { DEFAULT_AI } from './ai.js?v=20261203-2';
-import { aiPicker } from './aiPicker.js?v=20261203-2';
-import { randomJan } from './summon.js?v=20261203-2';
-import { fxLevel, luckTier } from './summonFx.js?v=20261203-2';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261203-2';
+import { h } from './dom.js?v=20261203-3';
+import { toast } from './dialog.js?v=20261203-3';
+import { portrait, elemIcon } from './portrait.js?v=20261203-3';
+import { analyzeAny } from '../unique.js?v=20261203-3';
+import { parseTeam } from '../core/teamcode.js?v=20261203-3';
+import { DEFAULT_AI } from './ai.js?v=20261203-3';
+import { aiPicker } from './aiPicker.js?v=20261203-3';
+import { randomJan } from './summon.js?v=20261203-3';
+import { fxLevel, luckTier } from './summonFx.js?v=20261203-3';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261203-3';
 
 const bar = (title, onBack) => { const b = h('header', 'bar'), back = h('button', 'btn small', '戻る'); back.onclick = onBack; b.append(back, h('h1', '', title)); return b; };
 

@@ -8,11 +8,11 @@
 //   イベント（話者もセリフもない行。data/story.json の line.event）：name＝名前の入力／summon＝召喚画面を開く（失敗したら summon_fail〜summon_ok のセリフ→もう一度。成功したら summon_ok の次から）／scene＝場面転換（いまは、何もしない）
 //   名前：「{名前}」と、話者ボクの名前欄は、プレイヤーの名前（空欄なら「ボク」）。params：{ act, resume（この行から始める）, retryRow（召喚に失敗して戻ったとき。召喚の行の番号）}
 //   音声：sound/voice/<音声ID>.mp3 があれば、セリフに合わせて鳴らす（なければ、鳴らさない）
-import { soundOn } from '../audio.js?v=20261203-2';
-import { h } from './dom.js?v=20261203-2';
-import { confirmDialog } from './dialog.js?v=20261203-2';
-import { withName } from '../profile.js?v=20261203-2';
-import { askName } from './nameDialog.js?v=20261203-2';
+import { soundOn } from '../audio.js?v=20261203-3';
+import { h } from './dom.js?v=20261203-3';
+import { confirmDialog } from './dialog.js?v=20261203-3';
+import { withName } from '../profile.js?v=20261203-3';
+import { askName } from './nameDialog.js?v=20261203-3';
 
 const CHAR_MS = 32;   // 1文字が出る間隔（ミリ秒）
 
@@ -143,7 +143,7 @@ export function story(root, ctx, params = {}) {
     voiceBusy = false;
     if (!id || !soundOn()) return;   // 消音のときは鳴らさない
     try {
-      const a = new Audio(`sound/voice/${id}.mp3`); a.volume = Math.max(0, Math.min(1, (ctx.store.get().options.se || 0) / 100));
+      const a = new Audio(`sound/voice/${id}.mp3`); a.volume = Math.max(0, Math.min(1, (ctx.store.get().options.voice ?? 100) / 100));   // ボイスの音量は、効果音とは別（オプションの「ボイス音量」）
       voice = a;
       a.onplaying = () => { if (voice !== a) return; voiceBusy = true; clearTimeout(autoTimer); };   // 鳴り始めたら、オートは声の終わりまで待つ
       a.onended = () => { if (voice !== a) return; voiceBusy = false; if (!typing) scheduleAuto(VOICE_GAP); };

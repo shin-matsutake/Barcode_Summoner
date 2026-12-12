@@ -1,25 +1,25 @@
-import { h } from './dom.js?v=20261203-2';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-2';
-import { portrait } from './portrait.js?v=20261203-2';
-import { analyzeAny } from '../unique.js?v=20261203-2';
-import { TOWER_NAME } from '../towerRules.js?v=20261203-2';
-import { match } from './matchView.js?v=20261203-2';
-import { select } from './select.js?v=20261203-2';
-import { tower, auto } from './modes.js?v=20261203-2';
-import { hotSetup, hotPlay } from './hotView.js?v=20261203-2';
-import { story } from './storyView.js?v=20261203-2';
-import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261203-2';
-import { summon, detail } from './summon.js?v=20261203-2';
-import { summonFx } from './summonFx.js?v=20261203-2';
-import { dexScreen } from './dexView.js?v=20261203-2';
-import { chipsOfJan } from './quality.js?v=20261203-2';
-import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261203-2';
-import { teamCodeMake } from './teamcodeView.js?v=20261203-2';
-import { battleMenu, simSetup } from './simView.js?v=20261203-2';
-import { pvpLobby, pvpSelect } from './pvpView.js?v=20261203-2';
-import { soundGate } from './soundGate.js?v=20261203-2';
-import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261203-2';
-import { RELEASE } from '../version.js?v=20261203-2';
+import { h } from './dom.js?v=20261203-3';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-3';
+import { portrait } from './portrait.js?v=20261203-3';
+import { analyzeAny } from '../unique.js?v=20261203-3';
+import { TOWER_NAME } from '../towerRules.js?v=20261203-3';
+import { match } from './matchView.js?v=20261203-3';
+import { select } from './select.js?v=20261203-3';
+import { tower, auto } from './modes.js?v=20261203-3';
+import { hotSetup, hotPlay } from './hotView.js?v=20261203-3';
+import { story } from './storyView.js?v=20261203-3';
+import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261203-3';
+import { summon, detail } from './summon.js?v=20261203-3';
+import { summonFx } from './summonFx.js?v=20261203-3';
+import { dexScreen } from './dexView.js?v=20261203-3';
+import { chipsOfJan } from './quality.js?v=20261203-3';
+import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261203-3';
+import { teamCodeMake } from './teamcodeView.js?v=20261203-3';
+import { battleMenu, simSetup } from './simView.js?v=20261203-3';
+import { pvpLobby, pvpSelect } from './pvpView.js?v=20261203-3';
+import { soundGate } from './soundGate.js?v=20261203-3';
+import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261203-3';
+import { RELEASE } from '../version.js?v=20261203-3';
 
 const TITLE = 'バーコード・サモナー';
 
@@ -179,7 +179,7 @@ function options(root, ctx) {
     sseg.append(b);
   });
   snd.append(sseg, h('p', 'sub', 'アプリを開くたびに、最初の画面で選びます'));
-  body.append(profilePanel(ctx), snd, slider('BGM音量', 'bgm', '動かしているあいだ、音量がすぐ変わります'), slider('効果音の音量', 'se', 'スライダーを離すと、選択音が鳴ります'));
+  body.append(profilePanel(ctx), snd, slider('BGM音量', 'bgm', '動かしているあいだ、音量がすぐ変わります'), slider('効果音の音量', 'se', 'スライダーを離すと、選択音が鳴ります'), slider('ボイス音量', 'voice', '物語の声の大きさです。効果音とは別に、変えられます'));
 
   const tempo = h('div', 'panel opt');
   tempo.append(h('div', 'opt-head', ''));

@@ -1,21 +1,21 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261203-2';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261203-2';
-import { enterStage } from './modes.js?v=20261203-2';
-import { preloadMonsters } from './portrait.js?v=20261203-2';
-import { playIntro } from './battleIntro.js?v=20261203-2';
-import { stageOf } from '../data.js?v=20261203-2';
-import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-2';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-2';
-import { analyzeAny } from '../unique.js?v=20261203-2';
-import { beats } from '../core/rules.js?v=20261203-2';
-import { Rng } from '../core/rng.js?v=20261203-2';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-2';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-2';
-import { chooseSlot } from './ai.js?v=20261203-2';
-import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-2';
-import { withName } from '../profile.js?v=20261203-2';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-2';
+import { h, sleep, today } from './dom.js?v=20261203-3';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261203-3';
+import { enterStage } from './modes.js?v=20261203-3';
+import { preloadMonsters } from './portrait.js?v=20261203-3';
+import { playIntro } from './battleIntro.js?v=20261203-3';
+import { stageOf } from '../data.js?v=20261203-3';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-3';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-3';
+import { analyzeAny } from '../unique.js?v=20261203-3';
+import { beats } from '../core/rules.js?v=20261203-3';
+import { Rng } from '../core/rng.js?v=20261203-3';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-3';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-3';
+import { chooseSlot } from './ai.js?v=20261203-3';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-3';
+import { withName } from '../profile.js?v=20261203-3';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-3';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
