@@ -1,5 +1,5 @@
-import { h } from './dom.js?v=20261203-3';
-import { setBg, getBg } from './bg.js?v=20261203-3';
+import { h } from './dom.js?v=20261203-3q';
+import { setBg, getBg } from './bg.js?v=20261203-3q';
 const layer = () => document.getElementById('dialog');
 
 // メッセージのダイアログ。押されたボタンの value を返す（自動で閉じたときは null）

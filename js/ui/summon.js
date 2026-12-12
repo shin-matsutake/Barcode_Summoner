@@ -1,17 +1,17 @@
 // 召喚（番号の入力）・召喚の演出・モンスターの詳細（確認／ニックネーム）
-import { h } from './dom.js?v=20261203-3';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-3';
-import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-3';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-3';
-import { isValidCheckDigit } from '../core/jan.js?v=20261203-3';
-import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-3';
-import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-3';
-import { createFighter } from '../core/battle.js?v=20261203-3';
-import { inRoster } from './roster.js?v=20261203-3';
-import { findJan } from './summonFx.js?v=20261203-3';
-import { chipsOfJan } from './quality.js?v=20261203-3';
-import { cameraPanel } from './scanner.js?v=20261203-3';
-import { skillList } from './monsterInfo.js?v=20261203-3';
+import { h } from './dom.js?v=20261203-3q';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-3q';
+import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-3q';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-3q';
+import { isValidCheckDigit } from '../core/jan.js?v=20261203-3q';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-3q';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-3q';
+import { createFighter } from '../core/battle.js?v=20261203-3q';
+import { inRoster } from './roster.js?v=20261203-3q';
+import { findJan } from './summonFx.js?v=20261203-3q';
+import { chipsOfJan } from './quality.js?v=20261203-3q';
+import { cameraPanel } from './scanner.js?v=20261203-3q';
+import { skillList } from './monsterInfo.js?v=20261203-3q';
 
 const KIND = ['技A', '技B', '固有'];
 const TYPE = { phys: '物理', mag: '魔法' };
