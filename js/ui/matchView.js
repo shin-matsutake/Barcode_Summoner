@@ -1,21 +1,21 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261203-6p';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261203-6p';
-import { enterStage } from './modes.js?v=20261203-6p';
-import { preloadMonsters } from './portrait.js?v=20261203-6p';
-import { playIntro } from './battleIntro.js?v=20261203-6p';
-import { stageOf } from '../data.js?v=20261203-6p';
-import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-6p';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-6p';
-import { analyzeAny } from '../unique.js?v=20261203-6p';
-import { beats } from '../core/rules.js?v=20261203-6p';
-import { Rng } from '../core/rng.js?v=20261203-6p';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-6p';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-6p';
-import { chooseSlot } from './ai.js?v=20261203-6p';
-import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-6p';
-import { withName } from '../profile.js?v=20261203-6p';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-6p';
+import { h, sleep, today } from './dom.js?v=20261203-7p';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261203-7p';
+import { enterStage } from './modes.js?v=20261203-7p';
+import { preloadMonsters } from './portrait.js?v=20261203-7p';
+import { playIntro } from './battleIntro.js?v=20261203-7p';
+import { stageOf } from '../data.js?v=20261203-7p';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-7p';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-7p';
+import { analyzeAny } from '../unique.js?v=20261203-7p';
+import { beats } from '../core/rules.js?v=20261203-7p';
+import { Rng } from '../core/rng.js?v=20261203-7p';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-7p';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-7p';
+import { chooseSlot } from './ai.js?v=20261203-7p';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-7p';
+import { withName } from '../profile.js?v=20261203-7p';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-7p';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -43,7 +43,7 @@ export function match(root, ctx, params) {
   // ニックネーム：自分の仲間は、ニックネームで出す（相手の分は、通信で伝わらないので、種族名のまま）。戦闘のコア（js/core）は触らず、表示用の写しに、名前を入れる
   const stockNow = ctx.store.get().stock;
   const named = p => { const it = stockNow.find(x => x.jan === p.jan); return it && it.nick ? { ...p, monster: { ...p.monster, name: it.nick } } : p; };
-  const nameSides = params.kind === 'auto' ? [] : params.kind === 'hotseat' ? ['a', 'b'] : [M];
+  const nameSides = (params.kind === 'auto' || params.kind === 'hotseat') ? ['a', 'b'] : [M];   // オートバトル・クイックバトルは、2体とも、自分のストックから選ぶ
   const s = startSeries(nameSides.includes('a') ? teamA.map(named) : teamA, nameSides.includes('b') ? teamB.map(named) : teamB);
   const label0 = params.labels || (watch ? { a: 'A', b: 'B' } : { a: 'あなた', b: '相手' });
   const label = { a: withName(label0.a, ctx.store.get()), b: withName(label0.b, ctx.store.get()) };   // 「{名前}」は、プレイヤーの名前

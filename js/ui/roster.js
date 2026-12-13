@@ -1,18 +1,18 @@
 // タワーの仲間（枠はステージと同じ数で、最大5体。空き枠があれば召喚できる。魔界に戻せるのは、決まった機会だけ。ルールは js/towerRules.js）
 //  towerRoster … 仲間の一覧    towerAdd … 仲間を加える（カメラ（準備中）→ 番号入力／ストックから）
-import { h, today } from './dom.js?v=20261203-6p';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-6p';
-import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-6p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-6p';
-import { isValidCheckDigit } from '../core/jan.js?v=20261203-6p';
-import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-6p';
-import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-6p';
-import { createFighter } from '../core/battle.js?v=20261203-6p';
-import { pickMonster } from './picker.js?v=20261203-6p';
-import { cameraPanel } from './scanner.js?v=20261203-6p';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-6p';
-import { ROSTER_MAX, rosterCap, releaseInfo, releaseText, addToRoster, releaseFromRoster, defaultTower, floorName } from '../towerRules.js?v=20261203-6p';
-import { stageOf } from '../data.js?v=20261203-6p';
+import { h, today } from './dom.js?v=20261203-7p';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-7p';
+import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-7p';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-7p';
+import { isValidCheckDigit } from '../core/jan.js?v=20261203-7p';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-7p';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-7p';
+import { createFighter } from '../core/battle.js?v=20261203-7p';
+import { pickMonster } from './picker.js?v=20261203-7p';
+import { cameraPanel } from './scanner.js?v=20261203-7p';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-7p';
+import { ROSTER_MAX, rosterCap, releaseInfo, releaseText, addToRoster, releaseFromRoster, defaultTower, floorName } from '../towerRules.js?v=20261203-7p';
+import { stageOf } from '../data.js?v=20261203-7p';
 
 export const rosterOf = ctx => ctx.store.get().tower.roster;
 export const inRoster = (ctx, jan) => rosterOf(ctx).includes(jan);

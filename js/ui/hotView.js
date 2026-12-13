@@ -1,18 +1,18 @@
 // クイックバトル：1台のスマホで、2人で対戦する（端末を渡しながら、選ぶ）
 //   ルール設定 → 1人目：持ち込み・作戦 → 渡す → 2人目：持ち込み・作戦 → 渡す → 1人目：出撃メンバー → 渡す → 2人目：出撃メンバー → オートバトル
 //   作戦＝CPUの考え方（威力重視・ダメージ予想など）。バトルは、2人の作戦で、自動で進む
-import { h, today } from './dom.js?v=20261203-6p';
-import { dialog, confirmDialog } from './dialog.js?v=20261203-6p';
-import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-6p';
-import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261203-6p';
-import { analyzeAny } from '../unique.js?v=20261203-6p';
-import { createFighter } from '../core/battle.js?v=20261203-6p';
-import { pickMonster } from './picker.js?v=20261203-6p';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-6p';
-import { DEFAULT_AI } from './ai.js?v=20261203-6p';
-import { aiPicker } from './aiPicker.js?v=20261203-6p';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261203-6p';
-import { ruleLabel } from '../net/session.js?v=20261203-6p';
+import { h, today } from './dom.js?v=20261203-7p';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-7p';
+import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-7p';
+import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261203-7p';
+import { analyzeAny } from '../unique.js?v=20261203-7p';
+import { createFighter } from '../core/battle.js?v=20261203-7p';
+import { pickMonster } from './picker.js?v=20261203-7p';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-7p';
+import { DEFAULT_AI } from './ai.js?v=20261203-7p';
+import { aiPicker } from './aiPicker.js?v=20261203-7p';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261203-7p';
+import { ruleLabel } from '../net/session.js?v=20261203-7p';
 
 const bar = (title, onBack, sub) => {
   const b = h('header', 'bar'), back = h('button', 'btn small', '戻る'); back.onclick = onBack;
@@ -61,7 +61,8 @@ export function hotPlay(root, ctx) {
   const detail = it => {
     const pr = analyzeAny(it.jan, ctx.data), f = createFighter(pr), box = h('div', 'panel sel-detail'), head = h('div', 'sd-head'), t = h('div', 'info');
     head.append(portrait(pr.monster, { view: 'icon', cls: 'sm' }));
-    t.append(h('div', 'name', pr.monster.name), h('div', 'sub', `${EL[pr.monster.el].ja}属性`));
+    const st = stockOf(it.jan);
+    t.append(h('div', 'name', st && st.nick ? `${st.nick}（${pr.monster.name}）` : pr.monster.name), h('div', 'sub', `${EL[pr.monster.el].ja}属性`));
     head.append(t, elemIcon(pr.monster.el));
     box.append(head, statsGrid(pr, f), skillList(pr));
     return box;
@@ -72,7 +73,8 @@ export function hotPlay(root, ctx) {
       const c = h('button', 'pcard' + (i === sel && onTap ? ' on' : '') + (party && party.includes(i) ? ' in' : ''));
       if (it) {
         const pr = analyzeAny(it.jan, ctx.data);
-        c.append(portrait(pr.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', pr.monster.name), elemIcon(pr.monster.el, 'sm'));
+        const st = stockOf(it.jan);
+        c.append(portrait(pr.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', st && st.nick ? st.nick : pr.monster.name), elemIcon(pr.monster.el, 'sm'));
         if (party && party.includes(i)) c.append(h('span', 'ord', String(party.indexOf(i) + 1)));
       } else { c.classList.add('empty'); c.append(h('div', 'plus', '＋'), h('div', 'pn', '選ぶ')); }
       if (onTap) c.onclick = () => onTap(i); else c.disabled = true, c.style.pointerEvents = 'none';

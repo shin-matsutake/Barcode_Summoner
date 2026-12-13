@@ -1,7 +1,7 @@
 // 名前を入力する画面（物語の「名前を入力」。10文字まで。空欄のまま決定すると「ボク」）
 //   askName(ctx, { current, skipLabel }) → 決めた名前（空欄＝''）。「そのまま進む」を押したときは、いまの名前のまま
-import { h } from './dom.js?v=20261203-6p';
-import { NAME_MAX, DEFAULT_NAME, normName } from '../profile.js?v=20261203-6p';
+import { h } from './dom.js?v=20261203-7p';
+import { NAME_MAX, DEFAULT_NAME, normName } from '../profile.js?v=20261203-7p';
 
 export function askName(ctx, { current = '' } = {}) {
   return new Promise(resolve => {
