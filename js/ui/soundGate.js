@@ -1,10 +1,9 @@
 // 最初の画面：音が出ることを知らせて、音を出すか消音にするかを選んでから、トップへ進む
 // （タップしてから音を鳴らせるので、ブラウザの自動再生の制限にも合う）
-import { h } from './dom.js?v=20261203-3q';
-import { setSound } from '../audio.js?v=20261203-3q';
+import { h } from './dom.js?v=20261203-5p';
+import { setSound } from '../audio.js?v=20261203-5p';
 
-export function soundGate(root, ctx) {
-  const wrap = h('div', 'gate');
+export function soundGate(root, ctx, shell) {
   const box = h('div', 'panel gate-box');
   box.append(
     h('h2', '', '音が出ます'),
@@ -16,7 +15,6 @@ export function soundGate(root, ctx) {
   const start = v => { setSound(v); ctx.go('story', { act: ctx.data.story.acts[0].id }); };   // 宣伝用：音の選択のあと、トップではなく、チュートリアルの第一幕へ直接入る（今回だけ）
   on.onclick = () => start(true); off.onclick = () => start(false);
   box.append(on, off);
-  wrap.append(box);
-  root.append(wrap);
+  shell(box);   // ロゴつきの、トップと同じ画面の、メニューの場所に、箱を置く
   setTimeout(() => on.focus(), 0);
 }

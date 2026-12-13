@@ -1,21 +1,21 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261203-3q';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261203-3q';
-import { enterStage } from './modes.js?v=20261203-3q';
-import { preloadMonsters } from './portrait.js?v=20261203-3q';
-import { playIntro } from './battleIntro.js?v=20261203-3q';
-import { stageOf } from '../data.js?v=20261203-3q';
-import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-3q';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-3q';
-import { analyzeAny } from '../unique.js?v=20261203-3q';
-import { beats } from '../core/rules.js?v=20261203-3q';
-import { Rng } from '../core/rng.js?v=20261203-3q';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-3q';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-3q';
-import { chooseSlot } from './ai.js?v=20261203-3q';
-import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-3q';
-import { withName } from '../profile.js?v=20261203-3q';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-3q';
+import { h, sleep, today } from './dom.js?v=20261203-5p';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261203-5p';
+import { enterStage } from './modes.js?v=20261203-5p';
+import { preloadMonsters } from './portrait.js?v=20261203-5p';
+import { playIntro } from './battleIntro.js?v=20261203-5p';
+import { stageOf } from '../data.js?v=20261203-5p';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-5p';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-5p';
+import { analyzeAny } from '../unique.js?v=20261203-5p';
+import { beats } from '../core/rules.js?v=20261203-5p';
+import { Rng } from '../core/rng.js?v=20261203-5p';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-5p';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-5p';
+import { chooseSlot } from './ai.js?v=20261203-5p';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-5p';
+import { withName } from '../profile.js?v=20261203-5p';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-5p';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）

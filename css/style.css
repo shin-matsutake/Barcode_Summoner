@@ -614,6 +614,7 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 /* ---- 最初の画面：音の確認 ---- */
 .gate{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px 16px}
 .gate-box{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.menu-ghost{position:relative}.menu-ghost>*{visibility:hidden}.menu-ghost>.gate-box{visibility:visible;position:absolute;left:0;right:0;top:0;margin:0 auto}.menu-ghost>.gate-box *{visibility:visible}
 .gate-box h2{margin:0}
 .gate-box p{margin:0}
 

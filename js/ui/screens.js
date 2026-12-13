@@ -1,25 +1,25 @@
-import { h } from './dom.js?v=20261203-3q';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-3q';
-import { portrait } from './portrait.js?v=20261203-3q';
-import { analyzeAny } from '../unique.js?v=20261203-3q';
-import { TOWER_NAME } from '../towerRules.js?v=20261203-3q';
-import { match } from './matchView.js?v=20261203-3q';
-import { select } from './select.js?v=20261203-3q';
-import { tower, auto } from './modes.js?v=20261203-3q';
-import { hotSetup, hotPlay } from './hotView.js?v=20261203-3q';
-import { story } from './storyView.js?v=20261203-3q';
-import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261203-3q';
-import { summon, detail } from './summon.js?v=20261203-3q';
-import { summonFx } from './summonFx.js?v=20261203-3q';
-import { dexScreen } from './dexView.js?v=20261203-3q';
-import { chipsOfJan } from './quality.js?v=20261203-3q';
-import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261203-3q';
-import { teamCodeMake } from './teamcodeView.js?v=20261203-3q';
-import { battleMenu, simSetup } from './simView.js?v=20261203-3q';
-import { pvpLobby, pvpSelect } from './pvpView.js?v=20261203-3q';
-import { soundGate } from './soundGate.js?v=20261203-3q';
-import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261203-3q';
-import { RELEASE } from '../version.js?v=20261203-3q';
+import { h } from './dom.js?v=20261203-5p';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-5p';
+import { portrait } from './portrait.js?v=20261203-5p';
+import { analyzeAny } from '../unique.js?v=20261203-5p';
+import { TOWER_NAME } from '../towerRules.js?v=20261203-5p';
+import { match } from './matchView.js?v=20261203-5p';
+import { select } from './select.js?v=20261203-5p';
+import { tower, auto } from './modes.js?v=20261203-5p';
+import { hotSetup, hotPlay } from './hotView.js?v=20261203-5p';
+import { story } from './storyView.js?v=20261203-5p';
+import { NAME_MAX, DEFAULT_NAME, PORTRAITS, portraitUrl, normName } from '../profile.js?v=20261203-5p';
+import { summon, detail } from './summon.js?v=20261203-5p';
+import { summonFx } from './summonFx.js?v=20261203-5p';
+import { dexScreen } from './dexView.js?v=20261203-5p';
+import { chipsOfJan } from './quality.js?v=20261203-5p';
+import { towerRoster, towerAdd, inRoster } from './roster.js?v=20261203-5p';
+import { teamCodeMake } from './teamcodeView.js?v=20261203-5p';
+import { battleMenu, simSetup } from './simView.js?v=20261203-5p';
+import { pvpLobby, pvpSelect } from './pvpView.js?v=20261203-5p';
+import { soundGate } from './soundGate.js?v=20261203-5p';
+import { soundOn, setSound, setLiveVolume, playSe } from '../audio.js?v=20261203-5p';
+import { RELEASE } from '../version.js?v=20261203-5p';
 
 const TITLE = 'バーコード・サモナー';
 
@@ -45,7 +45,8 @@ function backBar(ctx, title) {
   return bar;
 }
 
-function top(root, ctx) {
+// overlay：最初の「音を出しますか？」の画面で、メニューの場所に重ねる箱（ロゴの位置は、トップと同じになる）
+function topShell(root, ctx, overlay) {
   const wrap = h('div', 'top');
   const logo = h('div', 'logo');
   // ロゴ画像（images/LOGO.png）。ファイルがなければ、文字のタイトルとバーコードの帯を出す
@@ -70,10 +71,14 @@ function top(root, ctx) {
     b.onclick = () => target ? ctx.go(target) : toast(`「${label}」はこれから追加します`);
     menu.append(b);
   }
+  if (overlay) { menu.classList.add('menu-ghost'); menu.append(overlay); }   // メニューは、見えないまま、場所だけ取る
   wrap.append(menu);
   wrap.append(h('p', 'ver', RELEASE));
   root.append(wrap);
 }
+
+const top = (root, ctx) => topShell(root, ctx, null);   // 画面の引数（params）が、overlay に入らないように、分ける
+const gate = (root, ctx) => soundGate(root, ctx, box => topShell(root, ctx, box));
 
 function stock(root, ctx) {
   const wrap = h('div', 'page');
@@ -254,4 +259,4 @@ function tutorial(root, ctx) {
   wrap.append(list); root.append(wrap);
 }
 
-export const screens = { top, tutorial, story, stock, options, summon, summonFx, detail, dex: dexScreen, tower, towerRoster, towerAdd, teamCodeMake, battleMenu, simSetup, pvpLobby, pvpSelect, soundGate, auto, hotSetup, hotPlay, select, match };
+export const screens = { top, tutorial, story, stock, options, summon, summonFx, detail, dex: dexScreen, tower, towerRoster, towerAdd, teamCodeMake, battleMenu, simSetup, pvpLobby, pvpSelect, soundGate: gate, auto, hotSetup, hotPlay, select, match };
