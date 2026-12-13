@@ -1,15 +1,15 @@
 // CPUタワーのステージ一覧と、オートバトル（CPU同士の観戦。旧クイックバトル）
-import { h } from './dom.js?v=20261203-5p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-5p';
-import { analyzeAny } from '../unique.js?v=20261203-5p';
-import { createFighter } from '../core/battle.js?v=20261203-5p';
-import { pickMonster } from './picker.js?v=20261203-5p';
-import { DEFAULT_AI } from './ai.js?v=20261203-5p';
-import { aiPicker } from './aiPicker.js?v=20261203-5p';
-import { story } from './dialog.js?v=20261203-5p';
-import { resetButton } from './roster.js?v=20261203-5p';
-import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-5p';
-import { stageOf, randomTeamIdx } from '../data.js?v=20261203-5p';
+import { h } from './dom.js?v=20261203-6p';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-6p';
+import { analyzeAny } from '../unique.js?v=20261203-6p';
+import { createFighter } from '../core/battle.js?v=20261203-6p';
+import { pickMonster } from './picker.js?v=20261203-6p';
+import { DEFAULT_AI } from './ai.js?v=20261203-6p';
+import { aiPicker } from './aiPicker.js?v=20261203-6p';
+import { story } from './dialog.js?v=20261203-6p';
+import { resetButton } from './roster.js?v=20261203-6p';
+import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-6p';
+import { stageOf, randomTeamIdx } from '../data.js?v=20261203-6p';
 
 function backBar(ctx, title) {
   const bar = h('header', 'bar'), b = h('button', 'btn small', '戻る');

@@ -1,9 +1,9 @@
 // バトルに入る演出：画面が光り、左右からモンスターが現れて、「VS」→「BATTLE START」
 //   playIntro(root, { left:{ monster, label }, right:{ monster, label }, fx }) → 終わると解決する Promise。タップで飛ばせる
 //   fx が false（オプションの「バトル演出」オフ）のときや、「動きを減らす」設定のときは、短い静止表示
-import { h } from './dom.js?v=20261203-5p';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-5p';
-import { playSe, INTRO_SE } from '../audio.js?v=20261203-5p';
+import { h } from './dom.js?v=20261203-6p';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-6p';
+import { playSe, INTRO_SE } from '../audio.js?v=20261203-6p';
 
 // 効果音を鳴らす時刻（ミリ秒。演出が始まってから）。css/style.css の .bi-side（キャラクターが現れる）と .bi-vs（VSの文字）の、動き出す時刻に合わせてある（テストで確認）
 //   on：キャラクターが現れるとき（右が0.15秒、左が0.3秒に現れる。それぞれが現れるときに、1回ずつ＝2回。1回にするなら [150]）／vs：「VS」の文字が出るとき

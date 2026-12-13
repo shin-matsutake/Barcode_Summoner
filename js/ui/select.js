@@ -1,20 +1,20 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
-import { h, today } from './dom.js?v=20261203-5p';
-import { dialog, confirmDialog } from './dialog.js?v=20261203-5p';
-import { STOCK_MAX } from './stockCap.js?v=20261203-5p';
-import { joinButtons, joinNote } from './stockCap.js?v=20261203-5p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-5p';
-import { analyzeAny } from '../unique.js?v=20261203-5p';
-import { createFighter } from '../core/battle.js?v=20261203-5p';
-import { pickMonster } from './picker.js?v=20261203-5p';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-5p';
-import { stageOf } from '../data.js?v=20261203-5p';
-import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-5p';
-import { fullMessage, releaseCompanion } from './roster.js?v=20261203-5p';
-import { summonLabel } from '../net/session.js?v=20261203-5p';
-import { preloadMonsters } from './portrait.js?v=20261203-5p';
+import { h, today } from './dom.js?v=20261203-6p';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-6p';
+import { STOCK_MAX } from './stockCap.js?v=20261203-6p';
+import { joinButtons, joinNote } from './stockCap.js?v=20261203-6p';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-6p';
+import { analyzeAny } from '../unique.js?v=20261203-6p';
+import { createFighter } from '../core/battle.js?v=20261203-6p';
+import { pickMonster } from './picker.js?v=20261203-6p';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-6p';
+import { stageOf } from '../data.js?v=20261203-6p';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-6p';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261203-6p';
+import { summonLabel } from '../net/session.js?v=20261203-6p';
+import { preloadMonsters } from './portrait.js?v=20261203-6p';
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';
