@@ -1,15 +1,15 @@
 // CPUタワーのステージ一覧と、オートバトル（CPU同士の観戦。旧クイックバトル）
-import { h } from './dom.js?v=20261203-7p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-7p';
-import { analyzeAny } from '../unique.js?v=20261203-7p';
-import { createFighter } from '../core/battle.js?v=20261203-7p';
-import { pickMonster } from './picker.js?v=20261203-7p';
-import { DEFAULT_AI } from './ai.js?v=20261203-7p';
-import { aiPicker } from './aiPicker.js?v=20261203-7p';
-import { story } from './dialog.js?v=20261203-7p';
-import { resetButton } from './roster.js?v=20261203-7p';
-import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-7p';
-import { stageOf, randomTeamIdx } from '../data.js?v=20261203-7p';
+import { h } from './dom.js?v=20261203-8p';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-8p';
+import { analyzeAny } from '../unique.js?v=20261203-8p';
+import { createFighter } from '../core/battle.js?v=20261203-8p';
+import { pickMonster } from './picker.js?v=20261203-8p';
+import { DEFAULT_AI } from './ai.js?v=20261203-8p';
+import { aiPicker } from './aiPicker.js?v=20261203-8p';
+import { story } from './dialog.js?v=20261203-8p';
+import { resetButton } from './roster.js?v=20261203-8p';
+import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-8p';
+import { stageOf, randomTeamIdx } from '../data.js?v=20261203-8p';
 
 function backBar(ctx, title) {
   const bar = h('header', 'bar'), b = h('button', 'btn small', '戻る');
@@ -90,7 +90,7 @@ export function auto(root, ctx) {
         row.append(portrait(p.monster, { view: 'icon', cls: 'sm' }));
         const t = h('div', 'info');
         const nk = (ctx.store.get().stock.find(x => x.jan === S[w]) || {}).nick;
-        t.append(h('div', 'name', nk ? `${nk}（${p.monster.name}）` : p.monster.name), h('div', 'sub', `HP ${f.maxHp}／攻 ${f.base.atk}／魔 ${f.base.mat}／速 ${f.base.spd}`));
+        t.append(h('div', 'name', nk || p.monster.name), h('div', 'sub', `HP ${f.maxHp}／攻 ${f.base.atk}／魔 ${f.base.mat}／速 ${f.base.spd}`));
         row.append(t, elemIcon(p.monster.el));
         box.append(row);
       } else box.append(h('p', 'sub', 'まだ選んでいません'));

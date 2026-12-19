@@ -1,7 +1,7 @@
 // CPUの性格を選ぶ部品（シミュレーション・オートバトル・クイックバトルで共通）
 // get()：いまの値（'脳筋'・'冷静:30' のような文字。古い数字なら、既定の性格にそろえる）／set(v)：選んだとき
-import { h } from './dom.js?v=20261203-7p';
-import { PERSONALITIES, SLIP_STEPS, DEFAULT_AI, parseAi, makeAi } from './ai.js?v=20261203-7p';
+import { h } from './dom.js?v=20261203-8p';
+import { PERSONALITIES, SLIP_STEPS, DEFAULT_AI, parseAi, makeAi } from './ai.js?v=20261203-8p';
 
 export function aiPicker(get, set, title = 'CPUの性格') {
   const panel = h('div', 'panel sel-sec');

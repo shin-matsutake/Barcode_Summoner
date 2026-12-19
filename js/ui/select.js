@@ -1,20 +1,19 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
-import { h, today } from './dom.js?v=20261203-7p';
-import { dialog, confirmDialog } from './dialog.js?v=20261203-7p';
-import { STOCK_MAX } from './stockCap.js?v=20261203-7p';
-import { joinButtons, joinNote } from './stockCap.js?v=20261203-7p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-7p';
-import { analyzeAny } from '../unique.js?v=20261203-7p';
-import { createFighter } from '../core/battle.js?v=20261203-7p';
-import { pickMonster } from './picker.js?v=20261203-7p';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-7p';
-import { stageOf } from '../data.js?v=20261203-7p';
-import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-7p';
-import { fullMessage, releaseCompanion } from './roster.js?v=20261203-7p';
-import { summonLabel } from '../net/session.js?v=20261203-7p';
-import { preloadMonsters } from './portrait.js?v=20261203-7p';
+import { h, today } from './dom.js?v=20261203-8p';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-8p';
+import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-8p';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-8p';
+import { analyzeAny } from '../unique.js?v=20261203-8p';
+import { createFighter } from '../core/battle.js?v=20261203-8p';
+import { pickMonster } from './picker.js?v=20261203-8p';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-8p';
+import { stageOf } from '../data.js?v=20261203-8p';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-8p';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261203-8p';
+import { summonLabel } from '../net/session.js?v=20261203-8p';
+import { preloadMonsters } from './portrait.js?v=20261203-8p';
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';
