@@ -1,11 +1,12 @@
 // モンスターを1体選ぶ画面（ストックから／召喚＝カメラか番号／ランダム）
-import { h } from './dom.js?v=20261203-8p';
-import { portrait, elemIcon } from './portrait.js?v=20261203-8p';
-import { isValidCheckDigit } from '../core/jan.js?v=20261203-8p';
-import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-8p';
-import { randomJan } from './summon.js?v=20261203-8p';
-import { cameraPanel } from './scanner.js?v=20261203-8p';
-import { toast } from './dialog.js?v=20261203-8p';
+import { h } from './dom.js?v=20261203-10d';
+import { portrait, elemIcon } from './portrait.js?v=20261203-10d';
+import { isValidCheckDigit } from '../core/jan.js?v=20261203-10d';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-10d';
+import { randomJan } from './summon.js?v=20261203-10d';
+import { cameraPanel } from './scanner.js?v=20261203-10d';
+import { toast } from './dialog.js?v=20261203-10d';
+import { summonOverlay } from './summonOverlay.js?v=20261203-10d';
 
 // 戻り値：{ jan } または null（やめた）
 export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], title = '仲間を選ぶ' } = {}) {
@@ -38,9 +39,12 @@ export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], tit
           body.append(row);
         }
       } else if (t === 'summon') {   // 召喚：カメラが主役。「番号を入力する」で手入力へ（召喚画面と同じ）
+        let busy = false;   // 演出を流しているあいだは、カメラが、もう一度読み取っても、受けつけない
+        const summonDone = async j => { busy = true; stopCam(); await summonOverlay(ctx, j); close({ jan: j }); };   // 召喚の演出を流してから、選び終える
         const pickJan = j => {
+          if (busy) return true;
           if (exclude.includes(j)) { toast('この番号は、すでに入っています'); return false; }
-          close({ jan: j }); return true;
+          summonDone(j); return true;
         };
         const renderSum = mode => {
           stopCam(); body.replaceChildren();
@@ -57,7 +61,7 @@ export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], tit
             const j = input.value;
             if (!isValidCheckDigit(j) && !isUniqueAllyCode(j, ctx.data)) { msg.textContent = '13桁目の確認用の数字が合いません。打ち間違いを確認してください。'; return; }
             if (exclude.includes(j)) { msg.textContent = 'この番号は、すでに入っています。'; return; }
-            close({ jan: j });
+            if (!busy) summonDone(j);
           };
           input.onkeydown = e => { if (e.key === 'Enter') ok.click(); };
           const camBtn = h('button', 'btn small', 'カメラで読み取る'); camBtn.onclick = () => renderSum('camera');

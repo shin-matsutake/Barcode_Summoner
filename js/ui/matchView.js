@@ -1,21 +1,21 @@
 // バトル画面。勝ち抜き戦（1〜3体）に対応。自分が操作するモードと、CPU同士を観戦するモードがある。
-import { h, sleep, today } from './dom.js?v=20261203-8p';
-import { dialog, confirmDialog, story } from './dialog.js?v=20261203-8p';
-import { enterStage } from './modes.js?v=20261203-8p';
-import { preloadMonsters } from './portrait.js?v=20261203-8p';
-import { playIntro } from './battleIntro.js?v=20261203-8p';
-import { stageOf } from '../data.js?v=20261203-8p';
-import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-8p';
-import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-8p';
-import { analyzeAny } from '../unique.js?v=20261203-8p';
-import { beats } from '../core/rules.js?v=20261203-8p';
-import { Rng } from '../core/rng.js?v=20261203-8p';
-import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-8p';
-import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-8p';
-import { chooseSlot } from './ai.js?v=20261203-8p';
-import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-8p';
-import { withName } from '../profile.js?v=20261203-8p';
-import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-8p';
+import { h, sleep, today } from './dom.js?v=20261203-10d';
+import { dialog, confirmDialog, story } from './dialog.js?v=20261203-10d';
+import { enterStage } from './modes.js?v=20261203-10d';
+import { preloadMonsters } from './portrait.js?v=20261203-10d';
+import { playIntro } from './battleIntro.js?v=20261203-10d';
+import { stageOf } from '../data.js?v=20261203-10d';
+import { afterBattle, releaseInfo, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-10d';
+import { portrait, elemIcon, EL, sizeScale } from './portrait.js?v=20261203-10d';
+import { analyzeAny } from '../unique.js?v=20261203-10d';
+import { beats } from '../core/rules.js?v=20261203-10d';
+import { Rng } from '../core/rng.js?v=20261203-10d';
+import { allowedSlots, rageMult, effStat, CONFIG } from '../core/battle.js?v=20261203-10d';
+import { startSeries, resolveSeriesTurn } from '../core/series.js?v=20261203-10d';
+import { chooseSlot } from './ai.js?v=20261203-10d';
+import { affinityMini, affinityButton, openAffinity } from './affinity.js?v=20261203-10d';
+import { withName } from '../profile.js?v=20261203-10d';
+import { playAttackSe, playSe, stopBgm } from '../audio.js?v=20261203-10d';
 
 const TIMER_SEC = 30;
 // バトルのテンポ（1つの出来事の表示時間 ms）：ゆっくり／じっくり（旧：ゆっくり）／ふつう／はやい（旧：ふつう）／高速（旧：はやい）
@@ -53,7 +53,7 @@ export function match(root, ctx, params) {
   const bt = h('div', 'bt' + (watch ? ' watch' : ''));   // watch＝横並び（オートバトル・クイックバトル）
   const top = h('header', 'bt-top');
   const menuBtn = h('button', 'btn small', watch ? 'やめる' : 'メニュー');
-  top.append(menuBtn, h('span', 'bt-title', params.kind === 'tower' ? `${TOWER_NAME} ${floorName(ctx.data.tower.stages, params.stage)}` : params.kind === 'code' ? 'シミュレーション' : params.kind === 'pvp' ? 'リンクバトル' : params.kind === 'hotseat' ? 'クイックバトル' : params.kind === 'tutorial' ? 'チュートリアル' : 'オートバトル'));
+  top.append(menuBtn, h('span', 'bt-title', params.battleTitle ? params.battleTitle : params.kind === 'tower' ? `${TOWER_NAME} ${floorName(ctx.data.tower.stages, params.stage)}` : params.kind === 'code' ? 'シミュレーション' : params.kind === 'pvp' ? 'リンクバトル' : params.kind === 'hotseat' ? 'クイックバトル' : params.kind === 'tutorial' ? 'チュートリアル' : 'オートバトル'));
 
   // ---- HUD（名前・HP・属性・耐性。自分側はタップで能力値） ----
   function buildHud(w) {
@@ -347,6 +347,10 @@ export function match(root, ctx, params) {
     }
     const text = watch ? (r === 'a' ? `${label.a}の勝ち！` : r === 'b' ? `${label.b}の勝ち！` : '引き分け') : (r === 'a' ? 'あなたの勝ち！' : r === 'b' ? 'あなたの負け…' : '引き分け');
     const retry = () => ctx.go('match', { ...params });
+    if (params.demoNext) {   // 体験版：結果の画面は出さず、勝ち負けに関係なく、物語の続きへ進む
+      await dialog({ title: '決着', text, buttons: [], auto: 2200 });
+      if (!alive) return; alive = false; return ctx.go(params.demoNext.screen, params.demoNext.params);
+    }
     if (pvp) {   // 対人戦：再戦は、両方が押したときだけ（相手の返事を待つ）
       const win = r === M, draw = r !== 'a' && r !== 'b';
       const c = await dialog({ title: '決着', text: draw ? '引き分け' : win ? 'あなたの勝ち！' : 'あなたの負け…', buttons: [{ label: 'ロビーへ', value: 'lobby' }, { label: 'もう一度（再戦）', value: 'again', primary: true }] });
@@ -416,6 +420,7 @@ export function match(root, ctx, params) {
     const quit = await confirmDialog(watch ? '観戦をやめて、戻りますか？' : 'バトルをやめて、戻りますか？', watch ? 'やめる' : 'ギブアップ', '続ける');
     if (quit && pvp) { alive = false; stopTimer(); clearInterval(connTimer); waiters.splice(0).forEach(r => r()); await pvp.session.bye('forfeit'); ctx.pvp = null; return ctx.go('top'); }
     if (quit && params.kind === 'tower') ctx.store.update(st => afterBattle(st.tower, { stage: params.stage, won: false }));   // ギブアップも、負けと同じ扱い
+    if (quit && params.demoNext) { alive = false; waiters.splice(0).forEach(r => r()); return ctx.go(params.demoNext.screen, params.demoNext.params); }   // 体験版：やめても、続きへ
     if (quit) { alive = false; waiters.splice(0).forEach(r => r()); return ctx.go(params.kind === 'auto' ? 'auto' : params.kind === 'hotseat' ? 'hotSetup' : params.kind === 'code' ? 'simSetup' : params.kind === 'tutorial' ? 'tutorial' : 'tower'); }
     paused = wasPaused; if (!paused) waiters.splice(0).forEach(r => r());
   };

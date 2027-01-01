@@ -90,7 +90,7 @@ t('台本：三幕に「名前を入力」のイベントがある。名前を�
   assert(L.slice(k).some(l => l.text.includes('{名前}')));
 });
 t('台本：イベントの行は、話者もセリフもない。イベントの名前は、決まったものだけ', () => {
-  const ok = new Set(['name', 'summon', 'summon_fail', 'summon_ok', 'scene']);
+  const ok = new Set(['name', 'summon', 'summon_fail', 'summon_ok', 'scene', 'demo_auto', 'demo_3v3', 'demo_ending']);   // 体験版：画面を移動する3つの印
   for (const a of ST.acts) for (const l of a.lines) if (l.event) { assert(ok.has(l.event), `${l.id}：${l.event}`); assert(!l.who && !l.text, `${l.id}`); }
 });
 t('三幕のバトル：自分＝もふもふカーバンクル（召喚用の設定）、相手＝幼龍カーバンクル（ストーリー用の設定）、性格は堅実。負けたらやり直し／ギブアップ', () => {
@@ -103,8 +103,10 @@ t('三幕のバトル：自分＝もふもふカーバンクル（召喚用の�
   assert.deepEqual(b.labels, { a: '{名前}', b: 'メイ' });
   assert(b.endTitle && b.endText);
 });
-t('一幕のバトルは、いままでどおり（勝つ前提ではない）', () => {
-  const b = act('act1').battle; assert(!b.mustWin); assert.equal(b.ai, 1); assert.equal(b.labels.a, 'ボク');
+t('体験版の一幕：幕の最後のバトルはなく、画面を移動する印が、オートバトル→3V3→エンディングの順に並ぶ', () => {
+  const a = act('act1'); assert(!a.battle);
+  assert.deepEqual(a.lines.filter(l => l.event).map(l => l.event), ['demo_auto', 'demo_3v3', 'demo_ending']);
+  assert.equal(a.lines[a.lines.length - 1].event, 'demo_ending');   // 最後の行が、エンディングへの印
 });
 
 console.log(`\n${n} tests passed`);

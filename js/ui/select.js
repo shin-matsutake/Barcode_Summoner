@@ -1,19 +1,19 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
-import { h, today } from './dom.js?v=20261203-8p';
-import { dialog, confirmDialog } from './dialog.js?v=20261203-8p';
-import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-8p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-8p';
-import { analyzeAny } from '../unique.js?v=20261203-8p';
-import { createFighter } from '../core/battle.js?v=20261203-8p';
-import { pickMonster } from './picker.js?v=20261203-8p';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-8p';
-import { stageOf } from '../data.js?v=20261203-8p';
-import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-8p';
-import { fullMessage, releaseCompanion } from './roster.js?v=20261203-8p';
-import { summonLabel } from '../net/session.js?v=20261203-8p';
-import { preloadMonsters } from './portrait.js?v=20261203-8p';
+import { h, today } from './dom.js?v=20261203-10d';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-10d';
+import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-10d';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-10d';
+import { analyzeAny } from '../unique.js?v=20261203-10d';
+import { createFighter } from '../core/battle.js?v=20261203-10d';
+import { pickMonster } from './picker.js?v=20261203-10d';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-10d';
+import { stageOf } from '../data.js?v=20261203-10d';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-10d';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261203-10d';
+import { summonLabel } from '../net/session.js?v=20261203-10d';
+import { preloadMonsters } from './portrait.js?v=20261203-10d';
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';
@@ -22,9 +22,9 @@ export function select(root, ctx, params) {
   const live = isCode && params.summon === 'live';   // ライブスキャン：その場で読み込んだ子だけ（ストックは使わない）
   if (isCode) {
     foeTeam = params.jans; bring = foeTeam.length; fight = params.fight;
-    title = 'シミュレーション 選出'; key = 'code';
-    goBack = () => ctx.go('simSetup');
-    matchParams = pt => ({ kind: 'code', mineJans: pt, foeJans: foeTeam.slice(0, fight), ai: params.ai || 1, codeParams: { jans: foeTeam, fight, ai: params.ai || 1, summon: params.summon || 'stock' } });
+    title = params.demo ? 'VS魔王' : 'シミュレーション 選出'; key = 'code';
+    goBack = params.demo ? () => ctx.go('story', { act: params.demo.back.act, resume: params.demo.back.resume, bgm: params.demo.back.bgm }) : () => ctx.go('simSetup');
+    matchParams = pt => ({ kind: 'code', mineJans: pt, foeJans: foeTeam.slice(0, fight), ai: params.ai || 1, ...(params.demo ? { demoNext: params.demo.next, battleTitle: 'VS魔王', bgm: params.demo.bgm } : {}), codeParams: { jans: foeTeam, fight, ai: params.ai || 1, summon: params.summon || 'stock' } });
   } else {
     const stg = stageOf(ctx.data, stage);
     ({ bring, fight } = stg.rule);
@@ -43,6 +43,7 @@ export function select(root, ctx, params) {
     pool = old ? old.pool : Array(bring).fill(null);
     party = old ? old.party.filter(i => pool[i]) : [];
     if (!old && bring === 1 && fight === 1) party = [];
+    if (!old && params.demo) (params.demo.preset || []).slice(0, bring).forEach((j, k) => { pool[k] = { jan: j }; party.push(k); });   // 体験版：さっきのオートバトルの2体を、最初から入れておく
   } else if (old) { // やり直し：前の選び方を戻す（仲間にいない子は外す）
     pool = old.pool.map(it => it && roster().includes(it.jan) ? it : null);
     party = old.party.filter(i => pool[i]);

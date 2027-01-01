@@ -1,15 +1,15 @@
 // CPUタワーのステージ一覧と、オートバトル（CPU同士の観戦。旧クイックバトル）
-import { h } from './dom.js?v=20261203-8p';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-8p';
-import { analyzeAny } from '../unique.js?v=20261203-8p';
-import { createFighter } from '../core/battle.js?v=20261203-8p';
-import { pickMonster } from './picker.js?v=20261203-8p';
-import { DEFAULT_AI } from './ai.js?v=20261203-8p';
-import { aiPicker } from './aiPicker.js?v=20261203-8p';
-import { story } from './dialog.js?v=20261203-8p';
-import { resetButton } from './roster.js?v=20261203-8p';
-import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-8p';
-import { stageOf, randomTeamIdx } from '../data.js?v=20261203-8p';
+import { h } from './dom.js?v=20261203-10d';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-10d';
+import { analyzeAny } from '../unique.js?v=20261203-10d';
+import { createFighter } from '../core/battle.js?v=20261203-10d';
+import { pickMonster } from './picker.js?v=20261203-10d';
+import { DEFAULT_AI } from './ai.js?v=20261203-10d';
+import { aiPicker } from './aiPicker.js?v=20261203-10d';
+import { story } from './dialog.js?v=20261203-10d';
+import { resetButton } from './roster.js?v=20261203-10d';
+import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-10d';
+import { stageOf, randomTeamIdx } from '../data.js?v=20261203-10d';
 
 function backBar(ctx, title) {
   const bar = h('header', 'bar'), b = h('button', 'btn small', '戻る');
@@ -73,14 +73,15 @@ export function tower(root, ctx) {
   if (current) setTimeout(() => { try { current.scrollIntoView({ block: 'center' }); } catch (e) { /* 何もしない */ } }, 30);   // いまの階が、見えるところへ
 }
 
-export function auto(root, ctx) {
-  const S = ctx.session.auto || (ctx.session.auto = { a: null, b: null, ai: DEFAULT_AI });
+export function auto(root, ctx, params = {}) {
+  const demo = params.demo || null;   // 体験版：その場で2体を召喚して選ぶ（ストック・ランダムは、出さない）
+  const S = demo ? (ctx.session.auto = { a: null, b: null, ai: DEFAULT_AI }) : (ctx.session.auto || (ctx.session.auto = { a: null, b: null, ai: DEFAULT_AI }));
   const wrap = h('div', 'page');
   root.append(wrap);
   const draw = () => {
-    wrap.replaceChildren(backBar(ctx, 'オートバトル'));
+    wrap.replaceChildren(demo ? h('header', 'bar').appendChild(h('h1', '', 'オートバトル')).parentNode : backBar(ctx, 'オートバトル'));
     const body = h('div', 'list');
-    body.append(h('p', 'sub', '2体を選ぶと、CPUどうしが自動で戦います。'));
+    body.append(h('p', 'sub', demo ? '2体を召喚すると、CPUどうしが自動で戦います。' : '2体を選ぶと、CPUどうしが自動で戦います。'));
     for (const w of ['a', 'b']) {
       const box = h('div', 'panel qpick');
       box.append(h('div', 'sec-l', w === 'a' ? 'A（下側）' : 'B（上側）'));
@@ -95,14 +96,14 @@ export function auto(root, ctx) {
         box.append(row);
       } else box.append(h('p', 'sub', 'まだ選んでいません'));
       const pk = h('button', 'btn small', S[w] ? '選び直す' : '選ぶ');
-      pk.onclick = async () => { const r = await pickMonster(ctx, { tabs: ['stock', 'summon', 'random'], title: w === 'a' ? 'Aを選ぶ' : 'Bを選ぶ' }); if (r) { S[w] = r.jan; draw(); } };
+      pk.onclick = async () => { const r = await pickMonster(ctx, { tabs: demo ? ['summon'] : ['stock', 'summon', 'random'], title: w === 'a' ? 'Aを選ぶ' : 'Bを選ぶ' }); if (r) { S[w] = r.jan; draw(); } };
       box.append(pk); body.append(box);
     }
-    body.append(aiPicker(() => S.ai, v => { S.ai = v; }, 'CPUの性格（両方に適用）'));
+    if (!demo) body.append(aiPicker(() => S.ai, v => { S.ai = v; }, 'CPUの性格（両方に適用）'));
     wrap.append(body);
     const foot = h('div', 'detail-foot');
     const go = h('button', 'btn primary big-btn', '対戦開始'); go.disabled = !(S.a && S.b);
-    go.onclick = () => ctx.go('match', { kind: 'auto', mineJans: [S.a], foeJans: [S.b], ai: S.ai, aiA: S.ai, watch: true });
+    go.onclick = () => { if (demo) ctx.session.demoTeam = [S.a, S.b]; ctx.go('match', { kind: 'auto', mineJans: [S.a], foeJans: [S.b], ai: S.ai, aiA: S.ai, watch: true, ...(demo ? { demoNext: demo.next, bgm: demo.bgm } : {}) }); };
     foot.append(go); wrap.append(foot);
   };
   draw();

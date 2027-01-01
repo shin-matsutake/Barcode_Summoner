@@ -13,7 +13,7 @@
 #   ・セリフとト書きの中の「#NAME」「♯NAME」は、「{名前}」に直す（ゲームで、プレイヤーの名前になる）
 #   ・話者「ボク」の名前欄は、「{名前}」（プレイヤーの名前。決まる前は、「ボク」）
 # 表記ゆれの直し：話者の別名（ALIAS）、音声ID・NO.の特殊な下線（‗）を、ふつうの下線（_）にそろえる。画像が sample.png（仮）のときは、空にする
-import sys, re, json, os
+import sys, re, json, os, unicodedata
 ALIAS = {'コウタ': 'ボク', 'カーバンクル': 'カール'}          # 台本の表記ゆれ（話者の名前）。カーバンクル（人物表）＝カール（セリフの話者）は、同じ人物
 DISPLAY = {'ボク': '{名前}', 'オウサマ': '王様', 'センセイ': '先生'}   # 名前欄に出す名前（ないものは、呼び名のまま）。{名前}＝プレイヤーの名前
 # 幕の最後のバトル（なければ、バトルなし）。mine＝自分側、foe＝相手側（13桁の番号、または、固有モンスターの 'M101@ally' などの書き方）、ai＝相手の考え方（数字1〜4、または性格の名前）、labels＝HUDの名前
@@ -24,6 +24,12 @@ BATTLE = {
            'endTitle': '第三幕 おわり', 'endText': 'バトルの基本を、体験できました。\nチュートリアルは、ここまでです。'},   # もふもふカーバンクル（召喚用の設定）対 幼龍カーバンクル（ストーリー用の設定）
 }
 SIDE = {'オウサマ': 'R', 'ノマン': 'R', 'バナド': 'R', 'ローレル': 'R', 'メイ': 'R', 'カール': 'R', 'フウマ': 'L', 'カゲツ': 'L', 'ミズキ': 'L', 'ダイチ': 'L', 'センセイ': 'L'}   # 立ち絵の位置（ボクは、立ち絵なし＝null）
+SIDE.update({'山の王様': 'L', 'ガイドン': 'L', 'デビルン': 'L', '里の王子': 'R', 'メイド': 'R', '魔王': 'R', '魔物たち': 'L'})   # 体験版の台本の登場人物
+DEFAULT_IMG = {'魔物たち': 'C799_1'}   # 台本の画像の欄が空のときに使う、その人の立ち絵
+# 体験版：ト書きの「オートバトルへ」「3V3へ」「エンディングへ」は、画面を移動する印（そのあとの行から、物語が続く）
+def demo_event(note):
+    n = unicodedata.normalize('NFKC', note).replace(' ', '').replace('\u3000', '').upper()
+    return {'オートバトルへ': 'demo_auto', '3V3へ': 'demo_3v3', 'エンディングへ': 'demo_ending'}.get(n)
 ACT_NO = {'一幕': 1, '二幕': 2, '三幕': 3}   # チュートリアルは、三幕まで
 EVENTS = {'名前を入力': 'name', '召喚モード起動': 'summon', '召喚失敗': 'summon_fail', '召喚成功': 'summon_ok'}
 norm_id = lambda s: re.sub(r'[^0-9A-Za-z]+', '_', str(s or '').strip()).strip('_')
@@ -48,6 +54,7 @@ def read_rows(path, sheet):
 def parse_sheet(rows, name, cast):
     """1つのシート → 幕。登場人物は cast に足す（すでにいる人物は、説明が空のときだけ、説明を足す）"""
     header = next((i for i, r in enumerate(rows) if r and S(r[0]) == 'NO.'), None)
+    if header is None: header = next((i for i, r in enumerate(rows) if r and S(r[0]).startswith('列')), None)   # 「NO.」の行がないときは、表の見出し（列1〜列6）を、見出し行にする
     if header is None: sys.exit(f'シート「{name}」に、「NO.」の見出し行がありません')
     pad = lambda r: list(r) + [None] * (7 - len(r))
     for r in rows[:header]:
@@ -64,6 +71,7 @@ def parse_sheet(rows, name, cast):
         if not any(S(x) for x in r[:6]) or S(r[0]).startswith('列'): continue   # 空の行と、表の見出し（列1〜列6）は読まない
         who, note, text = ALIAS.get(S(r[1]), S(r[1])), fix_name(S(r[2])), fix_name(S(r[3]))
         img = S(r[4]).replace('.png', ''); img = '' if img.lower().startswith('sample') else img   # sample.png は、仮の画像
+        img = img or DEFAULT_IMG.get(who, '')
         voice = norm_id(r[5])
         base = norm_id(r[0]) or voice or f'{act_id}_r{ri}'
         lid, k = base, 1
@@ -71,7 +79,7 @@ def parse_sheet(rows, name, cast):
         used.add(lid)
         line = {'id': lid, 'who': who, 'note': note, 'text': text, 'img': img, 'voice': voice}
         if not who and not text and note:   # ト書きだけの行＝イベント
-            ev = EVENTS.get(note)
+            ev = demo_event(note) or EVENTS.get(note)
             if ev: line.update({'note': '', 'event': ev})
             elif re.match(r'場面転換[：:]', note): line.update({'note': '', 'event': 'scene', 'scene': re.split(r'[：:]', note, 1)[1].strip()})
             elif 'VS' in note.upper(): notes.append(f'行{ri}：バトルの印「{note}」は、読み飛ばしました（バトルは、BATTLE で決めます）'); continue
@@ -82,6 +90,7 @@ def parse_sheet(rows, name, cast):
     if seq and seq != ['summon', 'summon_fail', 'summon_ok'] * (len(seq) // 3): sys.exit(f'シート「{name}」：召喚の印の並びが、「召喚モード起動→召喚失敗→召喚成功」になっていません：{seq}')
     act = {'id': act_id, 'title': name, 'lines': lines}
     if name in BATTLE: act['battle'] = BATTLE[name]
+    if any(l.get('event', '').startswith('demo_') for l in lines): act.pop('battle', None)   # 体験版の幕は、幕の最後のバトルをしない（バトルは、印の場所で行う）
     return act, notes
 
 
@@ -107,6 +116,7 @@ def main():
         act, notes = parse_sheet(read_rows(path, name), name, cast); acts[act['id']] = act; allnotes += notes
     for who in cast:   # 名前欄に出す名前（DISPLAY）は、いつも、ここで決めたものにそろえる
         if who in DISPLAY: cast[who]['display'] = DISPLAY[who]
+        if who in SIDE: cast[who]['side'] = SIDE[who]   # 立ち絵の位置も、いつも、ここで決めたものにそろえる
     data = {'cast': cast, 'acts': sorted(acts.values(), key=lambda a: int(a['id'][3:]))}
     json.dump(data, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     cnt = lambda a: (len([l for l in a['lines'] if not l.get('event')]), len([l for l in a['lines'] if l.get('event')]))

@@ -1,18 +1,18 @@
 // クイックバトル：1台のスマホで、2人で対戦する（端末を渡しながら、選ぶ）
 //   ルール設定 → 1人目：持ち込み・作戦 → 渡す → 2人目：持ち込み・作戦 → 渡す → 1人目：出撃メンバー → 渡す → 2人目：出撃メンバー → オートバトル
 //   作戦＝CPUの考え方（威力重視・ダメージ予想など）。バトルは、2人の作戦で、自動で進む
-import { h, today } from './dom.js?v=20261203-8p';
-import { dialog, confirmDialog } from './dialog.js?v=20261203-8p';
-import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-8p';
-import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261203-8p';
-import { analyzeAny } from '../unique.js?v=20261203-8p';
-import { createFighter } from '../core/battle.js?v=20261203-8p';
-import { pickMonster } from './picker.js?v=20261203-8p';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-8p';
-import { DEFAULT_AI } from './ai.js?v=20261203-8p';
-import { aiPicker } from './aiPicker.js?v=20261203-8p';
-import { formationPanel, summonPanel } from './ruleui.js?v=20261203-8p';
-import { ruleLabel } from '../net/session.js?v=20261203-8p';
+import { h, today } from './dom.js?v=20261203-10d';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-10d';
+import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-10d';
+import { portrait, elemIcon, EL, preloadMonsters } from './portrait.js?v=20261203-10d';
+import { analyzeAny } from '../unique.js?v=20261203-10d';
+import { createFighter } from '../core/battle.js?v=20261203-10d';
+import { pickMonster } from './picker.js?v=20261203-10d';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-10d';
+import { DEFAULT_AI } from './ai.js?v=20261203-10d';
+import { aiPicker } from './aiPicker.js?v=20261203-10d';
+import { formationPanel, summonPanel } from './ruleui.js?v=20261203-10d';
+import { ruleLabel } from '../net/session.js?v=20261203-10d';
 
 const bar = (title, onBack, sub) => {
   const b = h('header', 'bar'), back = h('button', 'btn small', '戻る'); back.onclick = onBack;

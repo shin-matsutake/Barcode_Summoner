@@ -8,11 +8,12 @@
 //   イベント（話者もセリフもない行。data/story.json の line.event）：name＝名前の入力／summon＝召喚画面を開く（失敗したら summon_fail〜summon_ok のセリフ→もう一度。成功したら summon_ok の次から）／scene＝場面転換（いまは、何もしない）
 //   名前：「{名前}」と、話者ボクの名前欄は、プレイヤーの名前（空欄なら「ボク」）。params：{ act, resume（この行から始める）, retryRow（召喚に失敗して戻ったとき。召喚の行の番号）}
 //   音声：sound/voice/<音声ID>.mp3 があれば、セリフに合わせて鳴らす（なければ、鳴らさない）
-import { soundOn } from '../audio.js?v=20261203-8p';
-import { h } from './dom.js?v=20261203-8p';
-import { confirmDialog } from './dialog.js?v=20261203-8p';
-import { withName } from '../profile.js?v=20261203-8p';
-import { askName } from './nameDialog.js?v=20261203-8p';
+import { soundOn } from '../audio.js?v=20261203-10d';
+import { h } from './dom.js?v=20261203-10d';
+import { demoMove } from './demo.js?v=20261203-10d';
+import { confirmDialog } from './dialog.js?v=20261203-10d';
+import { withName } from '../profile.js?v=20261203-10d';
+import { askName } from './nameDialog.js?v=20261203-10d';
 
 const CHAR_MS = 32;   // 1文字が出る間隔（ミリ秒）
 
@@ -61,7 +62,10 @@ export function story(root, ctx, params = {}) {
   // 確認のダイアログの間は、オートを止める
   const ask = async (text, yes, no) => { paused = true; clearTimeout(autoTimer); const r = await confirmDialog(text, yes, no); paused = false; if (!r) scheduleAuto(); return r; };
   back.onclick = async () => { if (await ask('物語を中断して、戻りますか？', '中断して戻る', '続ける')) ctx.go('tutorial'); };
-  skip.onclick = async () => { if (await ask(act.battle ? '会話を飛ばして、バトルへ進みますか？' : 'この幕を、最後まで飛ばしますか？', '飛ばす', '続ける')) finish(); };
+  skip.onclick = async () => {
+    const dm = act.lines.findIndex((x, k) => k > i && /^demo_/.test(x.event || ''));   // 体験版：飛ばしても、次の画面移動の印までで止まる
+    if (dm >= 0) { if (await ask('会話を飛ばして、次の場面へ進みますか？', '飛ばす', '続ける')) { i = dm; show(); } return; }
+    if (await ask(act.battle ? '会話を飛ばして、バトルへ進みますか？' : 'この幕を、最後まで飛ばしますか？', '飛ばす', '続ける')) finish(); };
 
   // オート
   const speed = () => ctx.store.get().options.autoSpeed || 'normal';
@@ -169,6 +173,7 @@ export function story(root, ctx, params = {}) {
       ctx.store.update(s => { s.profile.name = n; });
       return stepOn();
     }
+    if (/^demo_/.test(l.event)) return demoMove(ctx, l.event, act.id, i);   // 体験版：オートバトル／3V3／エンディングへ
     if (l.event === 'summon') return openSummon(i);
     if (l.event === 'summon_fail') { const ok = nextOf(i, 'summon_ok'); if (ok < 0) return stepOn(); i = ok; return show(); }   // 失敗の台詞は、失敗して戻ったときだけ（ふつうに進んだときは、飛ばす）
     if (l.event === 'summon_ok') { if (retryRow != null) { const r = retryRow; retryRow = null; return openSummon(r); } return stepOn(); }   // 失敗の台詞のあとは、もう一度、召喚画面へ

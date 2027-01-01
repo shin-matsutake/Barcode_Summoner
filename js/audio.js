@@ -16,8 +16,11 @@ export const pickBattleN = (prev = 0, rand = Math.random) => { let n; do n = 1 +
 // 画面ごとのBGM。null＝いま鳴っている曲のまま。チュートリアルの物語は ccl、チュートリアルのバトルは BGM_01
 export function bgmFor(screen, params = {}) {
   if (screen === 'soundGate') return null;
-  if (screen === 'story') return 'BGM/ccl';   // いまの物語は、チュートリアルだけ（タワーの物語ができたら、tower_talk を使い分ける）
+  if (params.demo || (screen === 'select' && params.demo)) return null;   // 体験版のオートバトル・VS魔王の選ぶ画面は、物語の曲のまま
+  if (screen === 'story') return params.bgm || 'BGM/ccl';   // 体験版は、場面ごとの曲（params.bgm）   // いまの物語は、チュートリアルだけ（タワーの物語ができたら、tower_talk を使い分ける）
+  if (screen === 'match' && params.bgm) return params.bgm;   // 体験版：オートバトル＝BGM_06、VS魔王＝BGM_09
   if (screen === 'match') return params.kind === 'tutorial' ? battleBgmKey(1) : 'battle';   // チュートリアルのバトルは BGM_01（物語の ccl から切り替わる）。ほかのバトルは、9曲からランダム
+  if (screen === 'endroll') return 'BGM/demo_ending';
   if (screen === 'tower' || screen === 'towerRoster' || screen === 'towerAdd') return 'BGM/tower';
   if (screen === 'select' && params.mode !== 'code') return 'BGM/tower';   // タワーの出撃えらび
   return 'BGM/Menu';
