@@ -1,15 +1,15 @@
 // モンスターを1体選ぶ画面（ストックから／召喚＝カメラか番号／ランダム）
-import { h } from './dom.js?v=20261203-10d';
-import { portrait, elemIcon } from './portrait.js?v=20261203-10d';
-import { isValidCheckDigit } from '../core/jan.js?v=20261203-10d';
-import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-10d';
-import { randomJan } from './summon.js?v=20261203-10d';
-import { cameraPanel } from './scanner.js?v=20261203-10d';
-import { toast } from './dialog.js?v=20261203-10d';
-import { summonOverlay } from './summonOverlay.js?v=20261203-10d';
+import { h } from './dom.js?v=20261203-14d';
+import { portrait, elemIcon } from './portrait.js?v=20261203-14d';
+import { isValidCheckDigit } from '../core/jan.js?v=20261203-14d';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-14d';
+import { randomJan } from './summon.js?v=20261203-14d';
+import { cameraPanel } from './scanner.js?v=20261203-14d';
+import { toast } from './dialog.js?v=20261203-14d';
+import { summonOverlay, confirmOverlay } from './summonOverlay.js?v=20261203-14d';
 
 // 戻り値：{ jan } または null（やめた）
-export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], title = '仲間を選ぶ' } = {}) {
+export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], title = '仲間を選ぶ', confirm = false } = {}) {   // confirm：体験版。召喚のあとに、確認の画面（ニックネーム・決定）を出す
   return new Promise(resolve => {
     const back = h('div', 'dlg-back');
     const box = h('div', 'dlg panel pick');
@@ -40,7 +40,7 @@ export function pickMonster(ctx, { exclude = [], tabs = ['stock', 'summon'], tit
         }
       } else if (t === 'summon') {   // 召喚：カメラが主役。「番号を入力する」で手入力へ（召喚画面と同じ）
         let busy = false;   // 演出を流しているあいだは、カメラが、もう一度読み取っても、受けつけない
-        const summonDone = async j => { busy = true; stopCam(); await summonOverlay(ctx, j); close({ jan: j }); };   // 召喚の演出を流してから、選び終える
+        const summonDone = async j => { busy = true; stopCam(); await summonOverlay(ctx, j); if (confirm) await confirmOverlay(ctx, j); close({ jan: j }); };   // 召喚の演出を流してから、選び終える
         const pickJan = j => {
           if (busy) return true;
           if (exclude.includes(j)) { toast('この番号は、すでに入っています'); return false; }

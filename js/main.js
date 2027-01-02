@@ -1,14 +1,14 @@
-import { loadData } from './data.js?v=20261203-10d';
-import * as store from './storage.js?v=20261203-10d';
-import { screens } from './ui/screens.js?v=20261203-10d';
-import { closeAllDialogs } from './ui/dialog.js?v=20261203-10d';
-import { h } from './ui/dom.js?v=20261203-10d';
+import { loadData } from './data.js?v=20261203-14d';
+import * as store from './storage.js?v=20261203-14d';
+import { screens } from './ui/screens.js?v=20261203-14d';
+import { closeAllDialogs } from './ui/dialog.js?v=20261203-14d';
+import { h } from './ui/dom.js?v=20261203-14d';
 
-import { initBackNav } from './ui/backnav.js?v=20261203-10d';
-import { initGear, updateGear } from './ui/gear.js?v=20261203-10d';   // 右上の歯車（かんたん設定）
-import { bgFor, setBg } from './ui/bg.js?v=20261203-10d';
-import { ensureDexSeed } from './ui/summonFx.js?v=20261203-10d';   // 古い保存データから、図鑑の記録を作る   // 背景の画像と、画面ごとの使い分けは、ui/bg.js
-import { bgmFor, playBgm, playSe, setVolumeSource, clearLiveVolume } from './audio.js?v=20261203-10d';
+import { initBackNav } from './ui/backnav.js?v=20261203-14d';
+import { initGear, updateGear } from './ui/gear.js?v=20261203-14d';   // 右上の歯車（かんたん設定）
+import { bgFor, setBg } from './ui/bg.js?v=20261203-14d';
+import { ensureDexSeed } from './ui/summonFx.js?v=20261203-14d';   // 古い保存データから、図鑑の記録を作る   // 背景の画像と、画面ごとの使い分けは、ui/bg.js
+import { bgmFor, playBgm, playSe, setVolumeSource, clearLiveVolume } from './audio.js?v=20261203-14d';
 
 const root = document.getElementById('screen');
 const ctx = { data: null, store, go, session: {} };

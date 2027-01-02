@@ -1,19 +1,20 @@
 // 選出画面：相手の持ち込み（公開情報だけ）／自分の持ち込み／詳細／出撃メンバー（順番）
 //   params.mode が 'code'（チームコード挑戦）… 自分の持ち込みは、ストック・番号から。仲間にいない子は「この試合だけ」も選べる
 //   それ以外（CPUタワー） … 自分の持ち込みは、タワーの仲間から
-import { h, today } from './dom.js?v=20261203-10d';
-import { dialog, confirmDialog } from './dialog.js?v=20261203-10d';
-import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-10d';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-10d';
-import { analyzeAny } from '../unique.js?v=20261203-10d';
-import { createFighter } from '../core/battle.js?v=20261203-10d';
-import { pickMonster } from './picker.js?v=20261203-10d';
-import { statsGrid, skillList } from './monsterInfo.js?v=20261203-10d';
-import { stageOf } from '../data.js?v=20261203-10d';
-import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-10d';
-import { fullMessage, releaseCompanion } from './roster.js?v=20261203-10d';
-import { summonLabel } from '../net/session.js?v=20261203-10d';
-import { preloadMonsters } from './portrait.js?v=20261203-10d';
+import { h, today } from './dom.js?v=20261203-14d';
+import { dialog, confirmDialog } from './dialog.js?v=20261203-14d';
+import { STOCK_MAX, joinButtons, joinNote } from './stockCap.js?v=20261203-14d';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-14d';
+import { analyzeAny } from '../unique.js?v=20261203-14d';
+import { createFighter } from '../core/battle.js?v=20261203-14d';
+import { pickMonster } from './picker.js?v=20261203-14d';
+import { demoNick } from './summonOverlay.js?v=20261203-14d';
+import { statsGrid, skillList } from './monsterInfo.js?v=20261203-14d';
+import { stageOf } from '../data.js?v=20261203-14d';
+import { rosterCap, releaseInfo, releaseText, startBattle, pickFoeParty, floorName } from '../towerRules.js?v=20261203-14d';
+import { fullMessage, releaseCompanion } from './roster.js?v=20261203-14d';
+import { summonLabel } from '../net/session.js?v=20261203-14d';
+import { preloadMonsters } from './portrait.js?v=20261203-14d';
 
 export function select(root, ctx, params) {
   const isCode = params.mode === 'code';
@@ -68,7 +69,7 @@ export function select(root, ctx, params) {
   async function choose(i) {
     const exclude = pool.filter((x, k) => x && k !== i).map(x => x.jan);
     if (isCode) {   // ストック・番号から選ぶ。ストックにいない子は、この試合だけか、仲間に加えるかを選ぶ
-      const r = await pickMonster(ctx, { exclude, tabs: live ? ['summon'] : ['stock', 'summon'], title: '持ち込む仲間を選ぶ' });
+      const r = await pickMonster(ctx, { exclude, tabs: live ? ['summon'] : ['stock', 'summon'], confirm: !!params.demo, title: '持ち込む仲間を選ぶ' });
       if (!r) return;
       const item = { jan: r.jan };
       if (!live && !stockOf(r.jan)) {
@@ -114,7 +115,7 @@ export function select(root, ctx, params) {
     const head = h('div', 'sd-head');
     head.append(portrait(p.monster, { view: 'icon', cls: 'sm' }));
     const t = h('div', 'info');
-    t.append(h('div', 'name', st && st.nick ? `${st.nick}（${p.monster.name}）` : p.monster.name),
+    t.append(h('div', 'name', (st && st.nick) || demoNick(ctx, it.jan) || p.monster.name),
       h('div', 'sub', `${EL[p.monster.el].ja}属性${isCode && !st ? (it.saveOnStart ? '・仲間に加わる' : '・この試合だけ') : ''}`));
     head.append(t, elemIcon(p.monster.el));
     const grid = statsGrid(p, f), sk = skillList(p);
@@ -162,7 +163,7 @@ export function select(root, ctx, params) {
       const c = h('button', 'pcard' + (i === sel ? ' on' : '') + (party.includes(i) ? ' in' : ''));
       if (it) {
         const p = analyzeAny(it.jan, ctx.data), st = stockOf(it.jan);
-        c.append(portrait(p.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', st && st.nick ? st.nick : p.monster.name), elemIcon(p.monster.el, 'sm'));
+        c.append(portrait(p.monster, { view: 'icon', cls: 'xs' }), h('div', 'pn', (st && st.nick) || demoNick(ctx, it.jan) || p.monster.name), elemIcon(p.monster.el, 'sm'));
         if (party.includes(i)) c.append(h('span', 'ord', String(party.indexOf(i) + 1)));
         c.onclick = () => { sel = i; draw(); };
       } else { c.classList.add('empty'); c.append(h('div', 'plus', '＋'), h('div', 'pn', '選ぶ')); c.onclick = () => choose(i); }

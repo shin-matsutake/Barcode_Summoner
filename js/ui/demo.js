@@ -6,11 +6,11 @@
 export const BOSS_TEAM = ['4930771301784', '4912437156549', '4907166638671'];   // ケルベロス → レッドドラゴン → 終焉ノ魔王（この順に出る）
 export const BOSS_AI = '堅実';                                                    // 相手の考え方（数字1〜4、または性格の名前）
 
-// 体験版の曲（sound/BGM/ の中。.mp3）。物語は、場面ごと。バトルは、オートバトル＝BGM_06、VS魔王＝BGM_09
-export const BGM = { story1: 'BGM/demo_story1', story2: 'BGM/demo_story2', story3: 'BGM/demo_story3', ending: 'BGM/demo_ending', autoBattle: 'BGM/BGM_06', boss: 'BGM/BGM_09' };
+// 体験版の曲（sound/BGM/ の中。.mp3）。物語は3種類：一幕の最初〜オートバトルの前＝story1／オートバトルのあと〜3V3の前＝story2／VS魔王のあと〜エンドロール＝ending。バトルは、オートバトル＝BGM_06、VS魔王＝BGM_09
+export const BGM = { story1: 'BGM/demo_story1', story2: 'BGM/demo_story2', ending: 'BGM/demo_ending', autoBattle: 'BGM/BGM_06', boss: 'BGM/BGM_09' };
 
 export function demoMove(ctx, ev, actId, row) {
-  const bgm = ev === 'demo_auto' ? BGM.story2 : BGM.story3;   // 印のあとの、物語の曲
+  const bgm = ev === 'demo_auto' ? BGM.story2 : BGM.ending;   // 印のあとの、物語の曲。VS魔王のあとは、エンドロールまで、同じ曲（demo_ending）でつなぐ
   const next = { screen: 'story', params: { act: actId, resume: row + 1, bgm } };   // 印の、次の行から続ける
   if (ev === 'demo_auto') return ctx.go('auto', { demo: { next, bgm: BGM.autoBattle } });
   if (ev === 'demo_3v3') {

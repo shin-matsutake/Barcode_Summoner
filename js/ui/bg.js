@@ -7,6 +7,7 @@ const FILES = {
   towerMenu: 'images/bg/tower_menu.jpg',      // タワーの選択・準備・仲間の画面
   towerStory: 'images/bg/tower_story.jpg',    // タワーの物語（ステージの前後の文）
   towerBattle: 'images/bg/tower_battle.jpg',  // タワーのバトル
+  demoStory: 'images/bg/demo_Back.jpg',       // 体験版の物語（と、その間の選ぶ画面）
 };
 const cache = new Map();   // key → 読み込めたURL（なければ null）
 let token = 0, current = 'default';
@@ -23,7 +24,9 @@ const load = key => {
 
 // どの画面で、どの背景を使うか
 export function bgFor(name, params = {}) {
-  if (name === 'story') return 'tutorial';
+  if (name === 'story') return params.bgm ? 'demoStory' : 'tutorial';   // 体験版の物語は、params.bgm がある
+  if ((name === 'auto' || name === 'select') && params.demo) return 'demoStory';   // 体験版の、オートバトル・VS魔王の選ぶ画面
+  if (name === 'match' && params.demoNext) return 'towerBattle';                    // 体験版のバトル
   if (name === 'tower' || name === 'towerRoster' || name === 'towerAdd') return 'towerMenu';
   if (name === 'select' && params.mode !== 'code') return 'towerMenu';
   if (name === 'match' && params.kind === 'tower') return 'towerBattle';

@@ -1,15 +1,16 @@
 // CPUタワーのステージ一覧と、オートバトル（CPU同士の観戦。旧クイックバトル）
-import { h } from './dom.js?v=20261203-10d';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-10d';
-import { analyzeAny } from '../unique.js?v=20261203-10d';
-import { createFighter } from '../core/battle.js?v=20261203-10d';
-import { pickMonster } from './picker.js?v=20261203-10d';
-import { DEFAULT_AI } from './ai.js?v=20261203-10d';
-import { aiPicker } from './aiPicker.js?v=20261203-10d';
-import { story } from './dialog.js?v=20261203-10d';
-import { resetButton } from './roster.js?v=20261203-10d';
-import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-10d';
-import { stageOf, randomTeamIdx } from '../data.js?v=20261203-10d';
+import { h } from './dom.js?v=20261203-14d';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-14d';
+import { analyzeAny } from '../unique.js?v=20261203-14d';
+import { createFighter } from '../core/battle.js?v=20261203-14d';
+import { pickMonster } from './picker.js?v=20261203-14d';
+import { demoNick } from './summonOverlay.js?v=20261203-14d';
+import { DEFAULT_AI } from './ai.js?v=20261203-14d';
+import { aiPicker } from './aiPicker.js?v=20261203-14d';
+import { story } from './dialog.js?v=20261203-14d';
+import { resetButton } from './roster.js?v=20261203-14d';
+import { ROSTER_MAX, rosterCap, releaseText, TOWER_NAME, floorName } from '../towerRules.js?v=20261203-14d';
+import { stageOf, randomTeamIdx } from '../data.js?v=20261203-14d';
 
 function backBar(ctx, title) {
   const bar = h('header', 'bar'), b = h('button', 'btn small', '戻る');
@@ -90,13 +91,13 @@ export function auto(root, ctx, params = {}) {
         const row = h('div', 'row');
         row.append(portrait(p.monster, { view: 'icon', cls: 'sm' }));
         const t = h('div', 'info');
-        const nk = (ctx.store.get().stock.find(x => x.jan === S[w]) || {}).nick;
+        const nk = (ctx.store.get().stock.find(x => x.jan === S[w]) || {}).nick || demoNick(ctx, S[w]);
         t.append(h('div', 'name', nk || p.monster.name), h('div', 'sub', `HP ${f.maxHp}／攻 ${f.base.atk}／魔 ${f.base.mat}／速 ${f.base.spd}`));
         row.append(t, elemIcon(p.monster.el));
         box.append(row);
       } else box.append(h('p', 'sub', 'まだ選んでいません'));
       const pk = h('button', 'btn small', S[w] ? '選び直す' : '選ぶ');
-      pk.onclick = async () => { const r = await pickMonster(ctx, { tabs: demo ? ['summon'] : ['stock', 'summon', 'random'], title: w === 'a' ? 'Aを選ぶ' : 'Bを選ぶ' }); if (r) { S[w] = r.jan; draw(); } };
+      pk.onclick = async () => { const r = await pickMonster(ctx, { tabs: demo ? ['summon'] : ['stock', 'summon', 'random'], confirm: !!demo, title: w === 'a' ? 'Aを選ぶ' : 'Bを選ぶ' }); if (r) { S[w] = r.jan; draw(); } };
       box.append(pk); body.append(box);
     }
     if (!demo) body.append(aiPicker(() => S.ai, v => { S.ai = v; }, 'CPUの性格（両方に適用）'));

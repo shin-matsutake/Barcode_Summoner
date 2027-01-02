@@ -455,10 +455,9 @@ input:checked+.sw::after{transform:translateX(20px);background:#06263d}
 .st-sp.on{opacity:1}
 .st-sp.on:not(.dim){z-index:2}   /* しゃべっている人を手前に */
 .st-sp.L{left:-8%}.st-sp.R{right:-8%}
-.st-sp img{position:absolute;bottom:calc(var(--sp-shift) * -1);height:100%;width:100%;object-fit:contain;object-position:bottom}
+.st-sp img{position:absolute;bottom:calc(var(--sp-shift) * -1);left:50%;transform:translateX(-50%);height:calc(100% * var(--sp-scale,1));width:auto;max-width:none}   /* 高さで合わせる：絵の幅が違っても、キャラクターの高さは同じ。--sp-scale で、全体の大きさを調整（1＝枠の高さいっぱい） */
 .st-sp .in{animation:spIn 180ms ease-out both}.st-sp .out{animation:spOut 180ms ease-in both}
 @keyframes spIn{from{opacity:0}to{opacity:1}}@keyframes spOut{from{opacity:1}to{opacity:0}}
-.st-sp.L img{object-position:left bottom}.st-sp.R img{object-position:right bottom}
 .st-sp.dim{filter:brightness(.42) saturate(.7)}
 .st-sp.on:not(.dim){transform:translateY(-4px)}
 .st-ph{position:absolute;bottom:8%;left:20%;right:20%;padding:30px 8px;text-align:center;border:1px dashed var(--line);color:var(--sub)}
@@ -514,6 +513,7 @@ input:checked+.sw::after{transform:translateX(20px);background:#06263d}
 #app.has-bg[data-screen="story"],#app.has-bg[data-screen="summonFx"]{--dim:.5}
 /* 画面ごとの背景の暗さ（上の data-screen より、あとに書いて優先する） */
 #app.has-bg[data-bg="tutorial"]{--dim:.42}
+#app.has-bg[data-bg="demoStory"]{--dim:.42}
 #app.has-bg[data-bg="towerMenu"]{--dim:.5}
 #app.has-bg[data-bg="towerStory"]{--dim:.4}
 #app.has-bg[data-bg="towerBattle"]{--dim:.5}
@@ -713,5 +713,6 @@ button.dex-cell:active{background:rgba(98,230,255,.18)}
 .endroll{position:relative;flex:1;overflow:hidden;background:#02070d;color:#eaf8ff;text-align:center;cursor:pointer}
 .er-roll{position:absolute;left:0;right:0;top:0;padding:0 24px;will-change:transform}
 .er-l{margin:0 0 14px;font-size:16px;line-height:1.7}.er-h{margin:28px 0 14px;font-size:22px;letter-spacing:.08em;color:#6fe3ff}.er-gap{height:34px}
+.er-fin{margin:0 0 0;padding:0}.er-fl{margin:0 0 12px;font-size:22px;font-weight:700;letter-spacing:.04em;line-height:1.5;color:#eaf8ff}
 .er-hint{position:absolute;left:0;right:0;bottom:28px;font-size:14px;color:#9fd8ee;opacity:0;transition:opacity .6s}.er-hint.on{opacity:1;animation:erpulse 1.6s ease-in-out infinite}
 @keyframes erpulse{50%{opacity:.35}}

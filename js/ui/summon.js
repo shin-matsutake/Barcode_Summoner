@@ -1,17 +1,17 @@
 // 召喚（番号の入力）・召喚の演出・モンスターの詳細（確認／ニックネーム）
-import { h } from './dom.js?v=20261203-10d';
-import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-10d';
-import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-10d';
-import { portrait, elemIcon, EL } from './portrait.js?v=20261203-10d';
-import { isValidCheckDigit } from '../core/jan.js?v=20261203-10d';
-import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-10d';
-import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-10d';
-import { createFighter } from '../core/battle.js?v=20261203-10d';
-import { inRoster } from './roster.js?v=20261203-10d';
-import { findJan } from './summonFx.js?v=20261203-10d';
-import { chipsOfJan } from './quality.js?v=20261203-10d';
-import { cameraPanel } from './scanner.js?v=20261203-10d';
-import { skillList } from './monsterInfo.js?v=20261203-10d';
+import { h } from './dom.js?v=20261203-14d';
+import { dialog, confirmDialog, toast } from './dialog.js?v=20261203-14d';
+import { STOCK_MAX, stockFull } from './stockCap.js?v=20261203-14d';
+import { portrait, elemIcon, EL } from './portrait.js?v=20261203-14d';
+import { isValidCheckDigit } from '../core/jan.js?v=20261203-14d';
+import { analyzeAny, isUniqueAllyCode } from '../unique.js?v=20261203-14d';
+import { confirmEarlySummon } from './uniqueWarn.js?v=20261203-14d';
+import { createFighter } from '../core/battle.js?v=20261203-14d';
+import { inRoster } from './roster.js?v=20261203-14d';
+import { findJan } from './summonFx.js?v=20261203-14d';
+import { chipsOfJan } from './quality.js?v=20261203-14d';
+import { cameraPanel } from './scanner.js?v=20261203-14d';
+import { skillList } from './monsterInfo.js?v=20261203-14d';
 
 const KIND = ['技A', '技B', '固有'];
 const TYPE = { phys: '物理', mag: '魔法' };
@@ -120,7 +120,7 @@ export function summon(root, ctx, params = {}) {
 }
 
 // ---- モンスターの詳細（召喚直後の確認と、ストックからの表示を兼ねる） ----
-export function detail(root, ctx, { jan, isNew = false, story = null }) {
+export function detail(root, ctx, { jan, isNew = false, story = null, demo = null }) {   // demo：体験版。{ done(ニックネーム) }。ニックネームをつけて、「決定」で、先へ進む（ストックには、加えない）
   const leave = fallback => (story ? ctx.go('story', { act: story.act, resume: (story.okAt ?? story.i) + 1 }) : ctx.go(fallback));   // 物語の途中なら、物語へ戻る
   const p = analyzeAny(jan, ctx.data), f = createFighter(p);
   const saved = inStock(ctx, jan);
@@ -155,9 +155,10 @@ export function detail(root, ctx, { jan, isNew = false, story = null }) {
   body.append(head, st, sk);
 
   const foot = h('div', 'detail-foot');
-  const save = h('button', 'btn primary big-btn', isNew ? '仲間に加える' : 'ニックネームを保存');
+  const save = h('button', 'btn primary big-btn', demo ? '決定' : isNew ? '仲間に加える' : 'ニックネームを保存');
   save.onclick = async () => {
     const n = nick.value.trim().slice(0, 10);
+    if (demo) { demo.done(n); return; }
     if (isNew && stockFull(ctx.store.get())) {   // ストックが満員のときは、加えられない（魔界に戻すか、ストックの子を戻して、あきを作る）
       await dialog({ title: 'ストックがいっぱいです', text: `ストックには、${STOCK_MAX}体まで入ります。\n仲間に加えるには、ストックの子を1体、魔界に戻して、あきを作ってください。\nこの子を加えないときは、「魔界に戻す」を選べます。` });
       return;
@@ -178,7 +179,7 @@ export function detail(root, ctx, { jan, isNew = false, story = null }) {
     if (!isNew) ctx.store.update(s => { s.stock = s.stock.filter(x => x.jan !== jan); s.fav = s.fav.filter(x => x !== jan); });
     toast('魔界に戻しました'); story ? leave('stock') : ctx.go(isNew ? 'summon' : 'stock');
   };
-  foot.append(del);
+  if (!demo) foot.append(del);
   wrap.append(bar, body, foot);
   root.append(wrap);
 }
